@@ -15,14 +15,13 @@ import com.cmu.a75hard.components.BottomNavigationBar
 import com.cmu.a75hard.components.SettingItem
 import com.cmu.a75hard.components.SettingItemWithDropdown
 
-
 @Composable
 fun AccountPage(
     navController: NavController
 ) {
     Scaffold(
         bottomBar = {
-            BottomNavigationBar() // Define a barra de navegação fixa na parte inferior
+            BottomNavigationBar(navController = navController) // Passa o navController
         }
     ) { innerPadding ->
         Column(

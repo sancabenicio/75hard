@@ -7,18 +7,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.navigation.NavController
 import com.cmu.a75hard.R
 
 @Composable
-fun BottomNavigationBar() {
+fun BottomNavigationBar(navController: NavController) {
     NavigationBar(
-        containerColor = Color(0xFFF7F7F7) // Fundo mais claro
+        containerColor = Color(0xFFF7F7F7)
     ) {
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_today), contentDescription = "Today") },
             label = { Text("Today") },
             selected = false,
-            onClick = { /* Ação para "Today" */ }
+            onClick = { navController.navigate("dailyTasks") } // Navega para DailyTasksScreen
         )
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = "Weight") },
