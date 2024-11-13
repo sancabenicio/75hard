@@ -7,8 +7,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.views.AccountPage
-import com.cmu.a75hard.views.DailyTasksScreen // Certifique-se de importar apenas o correto
+import com.cmu.a75hard.views.DailyTasksScreen
 import com.cmu.a75hard.views.OutdoorWorkoutScreen
+import com.cmu.a75hard.views.WarmUpScreen // Importa a tela correta para aquecimento
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,10 +26,13 @@ class MainActivity : ComponentActivity() {
                     AccountPage(navController)
                 }
                 composable("dailyTasks") {
-                    DailyTasksScreen(navController) // Use a função correta e sem ambiguidade
+                    DailyTasksScreen(navController)
                 }
                 composable("outdoorWorkout") {
                     OutdoorWorkoutScreen(navController)
+                }
+                composable("warmUp") {  // Definindo a rota warmUp
+                    WarmUpScreen(navController)  // Chame a função correta para a tela de aquecimento
                 }
             }
         }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.location.Geocoder
 import android.location.Location
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -331,7 +332,8 @@ fun OutdoorWorkoutScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White)
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .clickable { navController.navigate("warmUp") }, // Navegação ao clicar
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -346,8 +348,9 @@ fun OutdoorWorkoutScreen(navController: NavController) {
                 }
             }
         }
+        }
     }
-}
+
 
 fun calculateTimeElapsed(startTime: Long): String {
     val elapsedMillis = System.currentTimeMillis() - startTime
