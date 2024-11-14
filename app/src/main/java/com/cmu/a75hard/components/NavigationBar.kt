@@ -30,8 +30,8 @@ fun BottomNavigationBar(navController: NavController) {
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = "Settings") },
             label = { Text("Settings") },
-            selected = true,
-            onClick = { /* Ação para "Settings" */ }
+            selected = false, // Defina a seleção conforme necessário
+            onClick = { navController.navigate("accountPage") } // Navega para AccountPage
         )
     }
 }
