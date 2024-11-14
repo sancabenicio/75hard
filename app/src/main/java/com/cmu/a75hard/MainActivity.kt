@@ -1,17 +1,27 @@
 package com.cmu.a75hard
 
+import android.annotation.SuppressLint
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.annotation.RequiresApi
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.*
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.cmu.a75hard.components.BottomNavigationBar
+import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.AccountPage
 import com.cmu.a75hard.views.DailyTasksScreen
 import com.cmu.a75hard.views.OutdoorWorkoutScreen
-import com.cmu.a75hard.views.WarmUpScreen // Importa a tela correta para aquecimento
+import com.cmu.a75hard.views.WarmUpScreen
 
 class MainActivity : ComponentActivity() {
+    @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+    @RequiresApi(Build.VERSION_CODES.R)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -19,22 +29,49 @@ class MainActivity : ComponentActivity() {
         window.setDecorFitsSystemWindows(false)
 
         setContent {
-            val navController = rememberNavController()
+            MainActivityContent()
+        }
+    }
+}
 
-            NavHost(navController = navController, startDestination = "accountPage") {
-                composable("accountPage") {
-                    AccountPage(navController)
-                }
-                composable("dailyTasks") {
-                    DailyTasksScreen(navController)
-                }
-                composable("outdoorWorkout") {
-                    OutdoorWorkoutScreen(navController)
-                }
-                composable("warmUp") {  // Definindo a rota warmUp
-                    WarmUpScreen(navController)  // Chame a função correta para a tela de aquecimento
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+@Composable
+fun MainActivityContent() {
+    var isDarkTheme by remember { mutableStateOf(true) } // Estado para controlar o tema
+    val navController = rememberNavController()
+
+    _75HardTheme(darkTheme = isDarkTheme) {
+        Scaffold(
+            bottomBar = {
+                val currentRoute by navController.currentBackStackEntryAsState()
+                val currentDestination = currentRoute?.destination?.route
+                BottomNavigationBar(
+                    navController = navController,
+                    currentRoute = currentDestination
+                )
+            }
+        ) {
+                NavHost(navController = navController, startDestination = "accountPage") {
+                    composable("accountPage") {
+                        AccountPage(
+                            navController = navController,
+                            isDarkTheme = isDarkTheme,
+                            onThemeChange = { newTheme ->
+                                isDarkTheme = newTheme
+                            }
+                        )
+                    }
+                    composable("dailyTasks") {
+                        DailyTasksScreen(navController)
+                    }
+                    composable("outdoorWorkout") {
+                        OutdoorWorkoutScreen(navController)
+                    }
+                    composable("warmUp") {
+                        WarmUpScreen(navController)
+                    }
                 }
             }
         }
-    }
+
 }

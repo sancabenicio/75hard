@@ -1,43 +1,45 @@
 package com.cmu.a75hard.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.cmu.a75hard.preferences.ThemePreferences
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+
+// Esquema de cores para o tema claro
+private val LightColorScheme = lightColorScheme(
+    primary = Color(0xFF000000), // Preto para textos e ícones principais
+    secondary = Color(0xFF757575), // Cinza para elementos secundários
+    tertiary = Color(0xFFF7F7F7), // Fundo dos cards
+    background = Color(0xFFFFFFFF), // Branco para o fundo principal
+    surface = Color(0xFFF7F7F7), // Fundo para superfícies
+    onPrimary = Color.White, // Texto em botões primários
+    onSecondary = Color.Black, // Texto em elementos secundários
+    onBackground = Color.Black, // Texto no fundo branco
+    onSurface = Color.Black // Texto em superfície
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+// Esquema de cores para o tema escuro
+private val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFFFFFFFF), // Branco para textos e ícones principais
+    secondary = Color(0xFFB0B0B0), // Cinza claro para elementos secundários
+    tertiary = Color(0xFF2C2C2C), // Fundo dos cards
+    background = Color(0xFF121212), // Preto para o fundo principal
+    surface = Color(0xFF1E1E1E), // Fundo para superfícies
+    onPrimary = Color.Black, // Texto em botões primários
+    onSecondary = Color.White, // Texto em elementos secundários
+    onBackground = Color.White, // Texto no fundo preto
+    onSurface = Color.White // Texto em superfícies
 )
 
 @Composable
 fun _75HardTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = true, // Sempre tema escuro
+    dynamicColor: Boolean = false, // Desative cores dinâmicas
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -49,7 +51,6 @@ fun _75HardTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
-
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,

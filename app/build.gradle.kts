@@ -92,6 +92,8 @@ dependencies {
     implementation("io.ktor:ktor-client-serialization:2.0.0")
     implementation("io.ktor:ktor-client-json:2.0.0")
 
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
+
 
 
 
