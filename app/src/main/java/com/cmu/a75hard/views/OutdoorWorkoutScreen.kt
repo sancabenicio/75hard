@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -113,6 +114,7 @@ fun OutdoorWorkoutScreen(navController: NavController) {
                     modifier = Modifier
                         .size(80.dp)
                         .align(Alignment.BottomCenter)
+                        .background(Color.Red, shape = CircleShape)
                 ) {
                     Icon(
                         painter = painterResource(id = if (isRunning) R.drawable.ic_stop else R.drawable.ic_flag),
