@@ -68,7 +68,7 @@ fun DailyTaskItem(
         Icon(
             painter = painterResource(id = iconId),
             contentDescription = "$title Icon",
-            tint = Color.Black,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -84,7 +84,7 @@ fun DailyTaskItem(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_play_circle),
                         contentDescription = "Play",
-                        tint = Color.Black
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -93,7 +93,7 @@ fun DailyTaskItem(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_camera),
                         contentDescription = "Camera",
-                        tint = Color.Black
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -113,13 +113,20 @@ fun DailyTasksScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Day 34") },
+                title = { Text(text = "Day 34", fontWeight = FontWeight.Bold) },
                 actions = {
                     IconButton(onClick = { /* Handle image capture */ }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_progress_picture), contentDescription = "Camera")
+                        Icon(painter = painterResource(id = R.drawable.ic_gallery),
+                            contentDescription = "Gallery",
+                            modifier = Modifier.size(30.dp),
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                     IconButton(onClick = { /* Handle calendar */ }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_calendar), contentDescription = "Calendar")
+                        Icon(painter = painterResource(id = R.drawable.ic_calendar),
+                            contentDescription = "Calendar",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 }
             )
@@ -138,7 +145,7 @@ fun DailyTasksScreen(navController: NavController) {
                 TaskData(R.drawable.ic_diet, "Diet", "Strict diet", false),
                 TaskData(R.drawable.ic_reading, "Reading", "Read 10 pages", true),
                 TaskData(R.drawable.ic_water, "Water", "Drink 3.7 liters of water", false),
-                TaskData(R.drawable.ic_progress_picture, "Progress Picture", "Take a progress picture", false),
+                TaskData(R.drawable.ic_gallery, "Progress Picture", "Take a progress picture", false),
                 TaskData(R.drawable.ic_no_alcohol, "No Alcohol", "No alcohol or cheat meals", true)
             )
 

@@ -21,6 +21,7 @@ import com.cmu.a75hard.views.FeedbackScreen
 import com.cmu.a75hard.views.LoginScreen
 import com.cmu.a75hard.views.OutdoorWorkoutScreen
 import com.cmu.a75hard.views.ProfileScreen
+import com.cmu.a75hard.views.RecipeListScreen
 import com.cmu.a75hard.views.SignUpScreen
 import com.cmu.a75hard.views.WarmUpScreen
 
@@ -92,7 +93,10 @@ fun MainActivityContent() {
                     ProfileScreen(navController)
                 }
                 composable("weight") {
-                    // WeightScreen example
+
+                }
+                composable("RecipeListScreen") {
+                    RecipeListScreen(navController)
                 }
             }
         }

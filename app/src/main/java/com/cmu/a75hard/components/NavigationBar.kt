@@ -7,11 +7,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
-import com.cmu.a75hard.ui.theme.navBarIndicatorColor
+
 
 @Composable
 fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
@@ -43,7 +42,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
             selected = currentRoute == "weight", // Verifica se é a rota atual
             onClick = {
                 if (currentRoute != "weight") {
-                    navController.navigate("loginScreen") {
+                    navController.navigate("") {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
