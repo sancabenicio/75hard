@@ -3,6 +3,7 @@ package com.cmu.a75hard
 import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
+import android.provider.ContactsContract.Profile
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.RequiresApi
@@ -16,7 +17,11 @@ import com.cmu.a75hard.components.BottomNavigationBar
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.AccountPage
 import com.cmu.a75hard.views.DailyTasksScreen
+import com.cmu.a75hard.views.FeedbackScreen
+import com.cmu.a75hard.views.LoginScreen
 import com.cmu.a75hard.views.OutdoorWorkoutScreen
+import com.cmu.a75hard.views.ProfileScreen
+import com.cmu.a75hard.views.SignUpScreen
 import com.cmu.a75hard.views.WarmUpScreen
 
 class MainActivity : ComponentActivity() {
@@ -45,33 +50,51 @@ fun MainActivityContent() {
             bottomBar = {
                 val currentRoute by navController.currentBackStackEntryAsState()
                 val currentDestination = currentRoute?.destination?.route
-                BottomNavigationBar(
-                    navController = navController,
-                    currentRoute = currentDestination
-                )
+
+                // Mostrar BottomNavigationBar apenas em rotas específicas
+                if (currentDestination in listOf("accountPage", "dailyTasks", "weight")) {
+                    BottomNavigationBar(
+                        navController = navController,
+                        currentRoute = currentDestination
+                    )
+                }
             }
         ) {
-                NavHost(navController = navController, startDestination = "accountPage") {
-                    composable("accountPage") {
-                        AccountPage(
-                            navController = navController,
-                            isDarkTheme = isDarkTheme,
-                            onThemeChange = { newTheme ->
-                                isDarkTheme = newTheme
-                            }
-                        )
-                    }
-                    composable("dailyTasks") {
-                        DailyTasksScreen(navController)
-                    }
-                    composable("outdoorWorkout") {
-                        OutdoorWorkoutScreen(navController)
-                    }
-                    composable("warmUp") {
-                        WarmUpScreen(navController)
-                    }
+            NavHost(navController = navController, startDestination = "loginScreen") {
+                composable("accountPage") {
+                    AccountPage(
+                        navController = navController,
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = { newTheme ->
+                            isDarkTheme = newTheme
+                        }
+                    )
+                }
+                composable("dailyTasks") {
+                    DailyTasksScreen(navController)
+                }
+                composable("loginScreen") {
+                    LoginScreen(navController)
+                }
+                composable("SignUpScreen") {
+                    SignUpScreen(navController)
+                }
+                composable("outdoorWorkout") {
+                    OutdoorWorkoutScreen(navController)
+                }
+                composable("warmUp") {
+                    WarmUpScreen(navController)
+                }
+                composable("feedbackScreen") {
+                    FeedbackScreen(navController)
+                }
+                composable("profileScreen") {
+                    ProfileScreen(navController)
+                }
+                composable("weight") {
+                    // WeightScreen example
                 }
             }
         }
-
+    }
 }

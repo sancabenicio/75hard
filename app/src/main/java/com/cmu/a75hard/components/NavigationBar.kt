@@ -43,7 +43,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
             selected = currentRoute == "weight", // Verifica se é a rota atual
             onClick = {
                 if (currentRoute != "weight") {
-                    navController.navigate("weight") {
+                    navController.navigate("loginScreen") {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
