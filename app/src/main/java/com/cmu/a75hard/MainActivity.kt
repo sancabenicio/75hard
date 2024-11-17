@@ -62,6 +62,9 @@ class MainActivity : ComponentActivity() {
                             composable("warmUp") {
                                 WarmUpScreen(navController)
                             }
+                            composable("weight") {
+                                WeightScreen(navController)
+                            }
                         }
                     }
                 }

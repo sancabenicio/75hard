@@ -25,7 +25,7 @@ fun BottomNavigationBar(navController: NavController) {
             icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = "Weight") },
             label = { Text("Weight") },
             selected = false,
-            onClick = { navController.navigate("WeightScreen") }
+            onClick = { navController.navigate("weight") }
         )
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = "Settings") },
