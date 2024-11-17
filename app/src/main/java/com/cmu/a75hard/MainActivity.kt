@@ -7,13 +7,19 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
 import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.*
 
 class MainActivity : ComponentActivity() {
@@ -26,6 +32,8 @@ class MainActivity : ComponentActivity() {
         // Habilitar o modo edge-to-edge
         window.setDecorFitsSystemWindows(false)
 
+
+
         // Inicialize dayDataDao com uma instância do banco de dados Room
         val database = MyDatabase.getDatabase(applicationContext)
         dayDataDao = database.dayDataDao()
@@ -33,34 +41,74 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
+                var isDarkTheme by remember { mutableStateOf(true) } // Estado para controlar o tema
 
-                Scaffold(
-                    bottomBar = { BottomNavigationBar(navController) }
-                ) { paddingValues ->
-                    Column(modifier = Modifier.padding(paddingValues)) {
-                        NavHost(navController = navController, startDestination = "dailyTasks") {
-                            composable("dailyTasks") {
-                                DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
+
+                _75HardTheme(darkTheme = isDarkTheme) {
+                    Scaffold(
+                        bottomBar = {
+                            val currentRoute by navController.currentBackStackEntryAsState()
+                            val currentDestination = currentRoute?.destination?.route
+
+                            // Mostrar BottomNavigationBar apenas em rotas específicas
+                            if (currentDestination in listOf("accountPage", "dailyTasks", "weight")) {
+                                BottomNavigationBar(
+                                    navController = navController,
+                                    currentRoute = currentDestination
+                                )
                             }
-                            composable("progressList") {
-                                ProgressListScreen(navController, dayDataDao)
-                            }
-                            composable("accountPage") {
-                                AccountPage(navController)
-                            }
-                            composable("daySelector") {
-                                DaySelectorScreen(navController, dayDataDao)
-                            }
-                            composable("dailyTasks/{dayNumber}") { backStackEntry ->
-                                val dayNumber =
-                                    backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
-                                DailyTasksScreen(navController, dayDataDao, dayNumber)
-                            }
-                            composable("outdoorWorkout") {
-                                OutdoorWorkoutScreen(navController)
-                            }
-                            composable("warmUp") {
-                                WarmUpScreen(navController)
+                        }
+                    ) { paddingValues ->
+                        Column(modifier = Modifier.padding(paddingValues)) {
+                            NavHost(
+                                navController = navController,
+                                startDestination = "loginScreen"
+                            ) {
+                                composable("dailyTasks") {
+                                    DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
+                                }
+                                composable("progressList") {
+                                    ProgressListScreen(navController, dayDataDao)
+                                }
+                                composable("accountPage") {
+                                    AccountPage(
+                                        navController = navController,
+                                        isDarkTheme = isDarkTheme,
+                                        onThemeChange = { newTheme ->
+                                            isDarkTheme = newTheme
+                                        }
+                                    )
+                                }
+                                composable("daySelector") {
+                                    DaySelectorScreen(navController, dayDataDao)
+                                }
+                                composable("dailyTasks/{dayNumber}") { backStackEntry ->
+                                    val dayNumber =
+                                        backStackEntry.arguments?.getString("dayNumber")?.toInt()
+                                            ?: 1
+                                    DailyTasksScreen(navController, dayDataDao, dayNumber)
+                                }
+                                composable("outdoorWorkout") {
+                                    OutdoorWorkoutScreen(navController)
+                                }
+                                composable("warmUp") {
+                                    WarmUpScreen(navController)
+                                }
+                                composable("loginScreen") {
+                                    LoginScreen(navController)
+                                }
+                                composable("SignUpScreen") {
+                                    SignUpScreen(navController)
+                                }
+                                composable("feedbackScreen") {
+                                    FeedbackScreen(navController)
+                                }
+                                composable("profileScreen") {
+                                    ProfileScreen(navController)
+                                }
+                                composable("RecipeListScreen") {
+                                    RecipeListScreen(navController)
+                                }
                             }
                         }
                     }

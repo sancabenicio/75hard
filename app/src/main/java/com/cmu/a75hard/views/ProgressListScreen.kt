@@ -50,8 +50,8 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
                     AsyncImage(
                         model = progressImage.progressPictureUrl, // URL da imagem
                         contentDescription = "Progress picture for Day ${progressImage.dayNumber}",
-                        placeholder = painterResource(R.drawable.ic_progress_picture),
-                        error = painterResource(R.drawable.ic_progress_picture),
+                        placeholder = painterResource(R.drawable.ic_gallery),
+                        error = painterResource(R.drawable.ic_gallery),
                         modifier = Modifier.size(100.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))

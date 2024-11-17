@@ -72,7 +72,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao, dayNu
                 title = { Text(text = "Day $dayNumber") },
                 actions = {
                     IconButton(onClick = { navController.navigate("progressList") }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_camera), contentDescription = "View Progress Photos")
+                        Icon(painter = painterResource(id = R.drawable.ic_gallery), contentDescription = "View Progress Photos")
                     }
                     IconButton(onClick = { navController.navigate("daySelector") }) {
                         Icon(painter = painterResource(id = R.drawable.ic_calendar), contentDescription = "Calendar")
@@ -95,7 +95,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao, dayNu
                     TaskData(R.drawable.ic_diet, "Diet", "Strict diet", data.diet),
                     TaskData(R.drawable.ic_reading, "Reading", "Read 10 pages", data.reading),
                     TaskData(R.drawable.ic_water, "Water", "Drink 3.7 liters of water", data.waterIntake > 0.0),
-                    TaskData(R.drawable.ic_progress_picture, "Progress Picture", "Take a progress picture", data.progressPictureUrl != null, showCameraIcon = true),
+                    TaskData(R.drawable.ic_gallery, "Progress Picture", "Take a progress picture", data.progressPictureUrl != null, showCameraIcon = true),
                     TaskData(R.drawable.ic_no_alcohol, "No Alcohol", "No alcohol or cheat meals", data.noAlcohol)
                 )
 
