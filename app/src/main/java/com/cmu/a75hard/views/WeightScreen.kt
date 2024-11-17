@@ -1,11 +1,8 @@
 package com.cmu.a75hard.views
 
-
-import android.os.Bundle
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.*
+import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -15,17 +12,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.cmu.a75hard.components.NavigationBar
+import androidx.navigation.NavController
+import com.cmu.a75hard.components.BottomNavigationBar
 
 @Composable
-fun WeightScreen(navigateToRecipes: () -> Unit, navigateToRanking: () -> Unit) {
+fun WeightScreen(navController: NavController) {
     var showDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        bottomBar = { NavigationBar(selected = "Weight") }
-    ) {
+        bottomBar = {
+            BottomNavigationBar(navController = navController) // Passa o navController
+        }
+    ) { innerPadding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding) // Evita sobreposição com a bottomBar
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header
@@ -35,10 +38,10 @@ fun WeightScreen(navigateToRecipes: () -> Unit, navigateToRanking: () -> Unit) {
             ) {
                 Text(text = "Weight", fontSize = 24.sp)
                 Row {
-                    IconButton(onClick = { navigateToRecipes() }) {
+                    IconButton(onClick = { navController.navigate("recipes") }) {
                         Icon(Icons.Default.CalendarToday, contentDescription = "Recipes")
                     }
-                    IconButton(onClick = { navigateToRanking() }) {
+                    IconButton(onClick = { navController.navigate("ranking") }) {
                         Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking")
                     }
                 }
