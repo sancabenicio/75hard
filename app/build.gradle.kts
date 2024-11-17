@@ -68,7 +68,7 @@ dependencies {
     implementation ("androidx.compose.material:material:1.5.0")
     implementation ("androidx.compose.material:material-icons-core:1.5.0")
     implementation ("androidx.compose.material:material-icons-extended:1.5.0")
-    
+
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.3")
