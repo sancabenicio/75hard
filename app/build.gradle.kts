@@ -1,6 +1,7 @@
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("kotlin-kapt") // Plugin para o KAPT (Kotlin Annotation Processing Tool)
 }
 
 android {
@@ -57,11 +58,8 @@ dependencies {
     implementation("androidx.compose.ui:ui:1.1.0")
     implementation("androidx.compose.ui:ui-graphics:1.1.0")
     implementation("androidx.compose.ui:ui-tooling-preview:1.1.0")
-    implementation("androidx.compose.material3:material3:1.0.0-alpha03")
-    implementation("androidx.navigation:navigation-compose:2.4.0")
-    implementation(libs.androidx.material3.android)
     implementation("androidx.compose.material3:material3:1.3.1")
-
+    implementation("androidx.navigation:navigation-compose:2.4.0")
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
@@ -80,21 +78,23 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.2.1")
     implementation("com.google.maps.android:android-maps-utils:3.9.0")
 
-    implementation ("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation ("com.squareup.retrofit2:converter-gson:2.9.0")
+    // Retrofit e Gson
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.google.code.gson:gson:2.8.8")
 
-    implementation ("io.coil-kt:coil-compose:2.1.0")
-    implementation ("com.google.code.gson:gson:2.8.8")
+    // Coil para carregar imagens
+    implementation("io.coil-kt:coil-compose:2.1.0")
 
-
+    // Ktor
     implementation("io.ktor:ktor-client-core:2.0.0")
     implementation("io.ktor:ktor-client-cio:2.0.0")
     implementation("io.ktor:ktor-client-serialization:2.0.0")
     implementation("io.ktor:ktor-client-json:2.0.0")
 
-    implementation("androidx.datastore:datastore-preferences:1.0.0")
-
-
-
-
+    // Room para persistência de dados
+    val roomVersion = "2.6.0"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    kapt("androidx.room:room-compiler:$roomVersion")
 }

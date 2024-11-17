@@ -1,102 +1,69 @@
+// MainActivity.kt
 package com.cmu.a75hard
 
-import android.annotation.SuppressLint
-import android.os.Build
 import android.os.Bundle
-import android.provider.ContactsContract.Profile
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
-import com.cmu.a75hard.ui.theme._75HardTheme
-import com.cmu.a75hard.views.AccountPage
-import com.cmu.a75hard.views.DailyTasksScreen
-import com.cmu.a75hard.views.FeedbackScreen
-import com.cmu.a75hard.views.LoginScreen
-import com.cmu.a75hard.views.OutdoorWorkoutScreen
-import com.cmu.a75hard.views.ProfileScreen
-import com.cmu.a75hard.views.RecipeListScreen
-import com.cmu.a75hard.views.SignUpScreen
-import com.cmu.a75hard.views.WarmUpScreen
+import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.views.*
 
 class MainActivity : ComponentActivity() {
-    @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-    @RequiresApi(Build.VERSION_CODES.R)
+
+    private lateinit var dayDataDao: DayDataDao // Instância do DAO para manipulação de dados
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Habilitar o modo edge-to-edge
         window.setDecorFitsSystemWindows(false)
 
+        // Inicialize dayDataDao com uma instância do banco de dados Room
+        val database = MyDatabase.getDatabase(applicationContext)
+        dayDataDao = database.dayDataDao()
+
         setContent {
-            MainActivityContent()
-        }
-    }
-}
+            if (::dayDataDao.isInitialized) {
+                val navController = rememberNavController()
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@Composable
-fun MainActivityContent() {
-    var isDarkTheme by remember { mutableStateOf(true) } // Estado para controlar o tema
-    val navController = rememberNavController()
-
-    _75HardTheme(darkTheme = isDarkTheme) {
-        Scaffold(
-            bottomBar = {
-                val currentRoute by navController.currentBackStackEntryAsState()
-                val currentDestination = currentRoute?.destination?.route
-
-                // Mostrar BottomNavigationBar apenas em rotas específicas
-                if (currentDestination in listOf("accountPage", "dailyTasks", "weight")) {
-                    BottomNavigationBar(
-                        navController = navController,
-                        currentRoute = currentDestination
-                    )
-                }
-            }
-        ) {
-            NavHost(navController = navController, startDestination = "loginScreen") {
-                composable("accountPage") {
-                    AccountPage(
-                        navController = navController,
-                        isDarkTheme = isDarkTheme,
-                        onThemeChange = { newTheme ->
-                            isDarkTheme = newTheme
+                Scaffold(
+                    bottomBar = { BottomNavigationBar(navController) }
+                ) { paddingValues ->
+                    Column(modifier = Modifier.padding(paddingValues)) {
+                        NavHost(navController = navController, startDestination = "dailyTasks") {
+                            composable("dailyTasks") {
+                                DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
+                            }
+                            composable("progressList") {
+                                ProgressListScreen(navController, dayDataDao)
+                            }
+                            composable("accountPage") {
+                                AccountPage(navController)
+                            }
+                            composable("daySelector") {
+                                DaySelectorScreen(navController, dayDataDao)
+                            }
+                            composable("dailyTasks/{dayNumber}") { backStackEntry ->
+                                val dayNumber =
+                                    backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                DailyTasksScreen(navController, dayDataDao, dayNumber)
+                            }
+                            composable("outdoorWorkout") {
+                                OutdoorWorkoutScreen(navController)
+                            }
+                            composable("warmUp") {
+                                WarmUpScreen(navController)
+                            }
                         }
-                    )
-                }
-                composable("dailyTasks") {
-                    DailyTasksScreen(navController)
-                }
-                composable("loginScreen") {
-                    LoginScreen(navController)
-                }
-                composable("SignUpScreen") {
-                    SignUpScreen(navController)
-                }
-                composable("outdoorWorkout") {
-                    OutdoorWorkoutScreen(navController)
-                }
-                composable("warmUp") {
-                    WarmUpScreen(navController)
-                }
-                composable("feedbackScreen") {
-                    FeedbackScreen(navController)
-                }
-                composable("profileScreen") {
-                    ProfileScreen(navController)
-                }
-                composable("weight") {
-
-                }
-                composable("RecipeListScreen") {
-                    RecipeListScreen(navController)
+                    }
                 }
             }
         }
