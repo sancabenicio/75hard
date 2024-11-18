@@ -1,5 +1,8 @@
 package com.cmu.a75hard.views
 
+import com.cmu.a75hard.model.DayDataDao
+
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -16,22 +19,18 @@ import androidx.navigation.NavController
 import com.cmu.a75hard.components.BottomNavigationBar
 
 @Composable
-fun WeightScreen(navController: NavController) {
+fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber: Int) {
     var showDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        bottomBar = {
-            BottomNavigationBar(navController = navController) // Passa o navController
-        }
-    ) { innerPadding ->
+        bottomBar = { BottomNavigationBar(navController = navController) }
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding) // Evita sobreposição com a bottomBar
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -39,7 +38,7 @@ fun WeightScreen(navController: NavController) {
                 Text(text = "Weight", fontSize = 24.sp)
                 Row {
                     IconButton(onClick = { navController.navigate("recipes") }) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = "Recipes")
+                        Icon(painter = painterResource(id = R.drawable.ic_fork_knife), contentDescription = "Recipes")
                     }
                     IconButton(onClick = { navController.navigate("ranking") }) {
                         Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking")
@@ -49,18 +48,12 @@ fun WeightScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Graphs (Placeholder for now)
-            Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-                Text("History Graph (Placeholder)")
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-                Text("Daily Change Graph (Placeholder)")
-            }
+            // Histórico de Peso
+            WeightHistoryChart(dayDataDao = dayDataDao, dayNumber = dayNumber)
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Add Data Button
+            // Botão Adicionar Dados
             Button(
                 onClick = { showDialog = true },
                 modifier = Modifier.fillMaxWidth()
@@ -69,15 +62,16 @@ fun WeightScreen(navController: NavController) {
             }
         }
 
-        // Add Data Dialog
+        // Diálogo de Entrada de Peso
         if (showDialog) {
-            WeightInputDialog(onDismiss = { showDialog = false })
+            WeightInputDialog(dayDataDao = dayDataDao, dayNumber = dayNumber, onDismiss = { showDialog = false })
         }
     }
 }
 
+
 @Composable
-fun WeightInputDialog(onDismiss: () -> Unit) {
+fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> Unit) {
     var weight by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -95,7 +89,13 @@ fun WeightInputDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             Button(onClick = {
-                // Save weight logic here
+                if (weight.isNotEmpty()) {
+                    val weightValue = weight.toFloatOrNull()
+                    if (weightValue != null) {
+                        // Salvar o peso no banco de dados
+                        dayDataDao.insertWeight(dayNumber, weightValue)
+                    }
+                }
                 onDismiss()
             }) {
                 Text("Save")
@@ -107,4 +107,15 @@ fun WeightInputDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Composable
+fun WeightHistoryChart(dayDataDao: DayDataDao, dayNumber: Int) {
+    val weightData = dayDataDao.getWeightsForDay(dayNumber) // Recupera os pesos armazenados
+    val chartData = remember { mutableStateOf(weightData) }
+
+    Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+        // Exemplo de gráfico simples
+        Text(text = "History Graph for Day $dayNumber: ${chartData.value.joinToString()}")
+    }
 }
