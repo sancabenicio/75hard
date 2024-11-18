@@ -1,17 +1,17 @@
-// MainActivity.kt
 package com.cmu.a75hard
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -21,28 +21,29 @@ import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.*
+import com.cmu.a75hard.workers.ScheduleReminder
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var dayDataDao: DayDataDao // Instância do DAO para manipulação de dados
+    private lateinit var dayDataDao: DayDataDao // DAO instance for data manipulation
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Habilitar o modo edge-to-edge
-        window.setDecorFitsSystemWindows(false)
+        // Enable edge-to-edge mode
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
-
-
-        // Inicialize dayDataDao com uma instância do banco de dados Room
+        // Initialize dayDataDao with an instance of the Room database
         val database = MyDatabase.getDatabase(applicationContext)
         dayDataDao = database.dayDataDao()
+
+        // Request notification permission and schedule daily reminders
+        requestNotificationPermissionAndScheduleReminder()
 
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
-                var isDarkTheme by remember { mutableStateOf(true) } // Estado para controlar o tema
-
+                var isDarkTheme by remember { mutableStateOf(true) } // State to control the theme
 
                 _75HardTheme(darkTheme = isDarkTheme) {
                     Scaffold(
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
                             val currentRoute by navController.currentBackStackEntryAsState()
                             val currentDestination = currentRoute?.destination?.route
 
-                            // Mostrar BottomNavigationBar apenas em rotas específicas
+                            // Show BottomNavigationBar only on specific routes
                             if (currentDestination in listOf("accountPage", "dailyTasks", "weight")) {
                                 BottomNavigationBar(
                                     navController = navController,
@@ -65,7 +66,7 @@ class MainActivity : ComponentActivity() {
                                 startDestination = "loginScreen"
                             ) {
                                 composable("dailyTasks") {
-                                    DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
+                                    DailyTasksScreen(navController, dayDataDao)
                                 }
                                 composable("progressList") {
                                     ProgressListScreen(navController, dayDataDao)
@@ -84,12 +85,11 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable("dailyTasks/{dayNumber}") { backStackEntry ->
                                     val dayNumber =
-                                        backStackEntry.arguments?.getString("dayNumber")?.toInt()
-                                            ?: 1
-                                    DailyTasksScreen(navController, dayDataDao, dayNumber)
+                                        backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                    DailyTasksScreen(navController, dayDataDao)
                                 }
                                 composable("outdoorWorkout") {
-                                    OutdoorWorkoutScreen(navController)
+                                    OutdoorWorkoutScreen(navController, dayDataDao)
                                 }
                                 composable("warmUp") {
                                     WarmUpScreen(navController)
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                 composable("loginScreen") {
                                     LoginScreen(navController)
                                 }
-                                composable("SignUpScreen") {
+                                composable("signUpScreen") {
                                     SignUpScreen(navController)
                                 }
                                 composable("feedbackScreen") {
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                                 composable("profileScreen") {
                                     ProfileScreen(navController)
                                 }
-                                composable("RecipeListScreen") {
+                                composable("recipeListScreen") {
                                     RecipeListScreen(navController)
                                 }
                             }
@@ -114,6 +114,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun requestNotificationPermissionAndScheduleReminder() {
+        // For Android 13 (API level 33) and above, request notification permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val requestPermissionLauncher = registerForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { isGranted: Boolean ->
+                if (isGranted) {
+                    // Permission granted, schedule the daily reminder
+                    ScheduleReminder.scheduleDailyReminder(this)
+                } else {
+                    // Permission denied, handle accordingly
+                    // You may want to inform the user that notifications are disabled
+                }
+            }
+            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // For devices below Android 13, schedule the daily reminder directly
+            ScheduleReminder.scheduleDailyReminder(this)
         }
     }
 }

@@ -11,9 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.cmu.a75hard.R
 import com.cmu.a75hard.model.DayData
 import com.cmu.a75hard.model.DayDataDao
 import kotlinx.coroutines.launch
@@ -24,30 +26,41 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
     var resetProgress by remember { mutableStateOf(false) }
-    var lastCompletedDay by remember { mutableStateOf(0) } // Armazena o último dia concluído em sequência
+    var lastCompletedDay by remember { mutableStateOf(0) } // Tracks the last sequentially completed day
 
     LaunchedEffect(Unit) {
         coroutineScope.launch {
             daysData.clear()
             daysData.addAll(dayDataDao.getAllDaysData())
 
-            // Verifica se houve um dia perdido (não completado em sequência)
+            // Verifies if there's a missed day (not sequentially completed)
             for (day in daysData) {
                 if (!isDayCompleted(day)) {
                     resetProgress = true
                     resetAllDays(dayDataDao)
                     daysData.clear()
                     daysData.addAll(dayDataDao.getAllDaysData())
+                    lastCompletedDay = 0 // Reset the progress
                     break
                 }
-                lastCompletedDay = day.dayNumber // Atualiza o último dia concluído em sequência
+                lastCompletedDay = day.dayNumber // Updates the last sequentially completed day
             }
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Select day") })
+            TopAppBar(
+                title = { Text("Select Day") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_back), // Certifique-se de ter um ícone de seta
+                            contentDescription = "Back"
+                        )
+                    }
+                }
+            )
         }
     ) { paddingValues ->
         LazyVerticalGrid(
@@ -60,7 +73,7 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 val dayData = daysData.find { it.dayNumber == dayNumber }
                 val isCompleted = dayData?.isCompleted == true
 
-                // Só permite clicar nos dias até o último concluído + 1
+                // Enables clicking on days up to the last completed + 1
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -84,6 +97,7 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
     }
 
+    // Dialog shown when progress is reset
     if (resetProgress) {
         AlertDialog(
             onDismissRequest = { resetProgress = false },
@@ -98,14 +112,14 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     }
 }
 
-// Função para verificar se todas as tarefas de um dia estão concluídas
+// Checks if all tasks for a day are completed
 fun isDayCompleted(dayData: DayData): Boolean {
     return dayData.indoorWorkout != null && dayData.outdoorWorkout != null &&
             dayData.diet && dayData.reading && dayData.waterIntake > 0.0 &&
             dayData.progressPictureUrl != null && dayData.noAlcohol
 }
 
-// Função para resetar todos os dados dos dias no banco de dados
+// Resets all day data in the database
 suspend fun resetAllDays(dayDataDao: DayDataDao) {
-    dayDataDao.clearAllData()  // Deve ser implementado no DAO para limpar todos os dados da tabela
+    dayDataDao.clearAllData()
 }

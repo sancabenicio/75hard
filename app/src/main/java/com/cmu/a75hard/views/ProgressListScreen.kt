@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -37,7 +39,20 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(text = "Your Progress", style = MaterialTheme.typography.titleLarge)
+        // Linha com a seta de voltar e o título
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            IconButton(onClick = { navController.popBackStack() }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_back), // Certifique-se de ter um ícone de seta
+                    contentDescription = "Back"
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Your Progress", style = MaterialTheme.typography.titleLarge)
+        }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),

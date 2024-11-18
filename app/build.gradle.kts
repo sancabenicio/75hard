@@ -77,6 +77,8 @@ dependencies {
     implementation("com.google.accompanist:accompanist-permissions:0.32.0")
     implementation("com.google.maps.android:maps-compose:6.2.1")
     implementation("com.google.maps.android:android-maps-utils:3.9.0")
+    implementation ("com.google.accompanist:accompanist-permissions:0.31.1-alpha")
+    implementation ("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.6.4")
 
     // Retrofit e Gson
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
@@ -91,6 +93,7 @@ dependencies {
     implementation("io.ktor:ktor-client-cio:2.0.0")
     implementation("io.ktor:ktor-client-serialization:2.0.0")
     implementation("io.ktor:ktor-client-json:2.0.0")
+    implementation ("androidx.work:work-runtime-ktx:2.7.1")
 
     // Room para persistência de dados
     val roomVersion = "2.6.0"
