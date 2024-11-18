@@ -63,7 +63,11 @@ class MainActivity : ComponentActivity() {
                                 WarmUpScreen(navController)
                             }
                             composable("weight") {
-                                WeightScreen(navController)
+                                WeightScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao,
+                                    dayNumber = 1 // Substitua "1" pelo dia que você deseja exibir
+                                )
                             }
                         }
                     }
