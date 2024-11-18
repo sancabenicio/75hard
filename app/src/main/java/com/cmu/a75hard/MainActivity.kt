@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                         Column(modifier = Modifier.padding(paddingValues)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = "loginScreen"
+                                startDestination = "RecipeListScreen"
                             ) {
                                 composable("dailyTasks") {
                                     DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
@@ -108,6 +108,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable("RecipeListScreen") {
                                     RecipeListScreen(navController)
+                                }
+                                composable("RecipeDetailsScreen"){
+                                    RecipeDetailsScreen(navController)
                                 }
                             }
                         }
