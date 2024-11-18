@@ -1,8 +1,7 @@
 package com.cmu.a75hard.views
 
 import com.cmu.a75hard.model.DayDataDao
-
-
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -12,11 +11,14 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.cmu.a75hard.R
 import com.cmu.a75hard.components.BottomNavigationBar
+import kotlinx.coroutines.launch
 
 @Composable
 fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber: Int) {
@@ -38,7 +40,7 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
                 Text(text = "Weight", fontSize = 24.sp)
                 Row {
                     IconButton(onClick = { navController.navigate("recipes") }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_fork_knife), contentDescription = "Recipes")
+                        Icon(painter = painterResource(id = R.drawable.ic_diet), contentDescription = "Recipes")
                     }
                     IconButton(onClick = { navController.navigate("ranking") }) {
                         Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking")
@@ -73,6 +75,7 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
 @Composable
 fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> Unit) {
     var weight by remember { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -92,8 +95,10 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
                 if (weight.isNotEmpty()) {
                     val weightValue = weight.toFloatOrNull()
                     if (weightValue != null) {
-                        // Salvar o peso no banco de dados
-                        dayDataDao.insertWeight(dayNumber, weightValue)
+                        coroutineScope.launch {
+                            // Atualizar o peso no banco de dados
+                            dayDataDao.updateWeightForDay(dayNumber, weightValue)
+                        }
                     }
                 }
                 onDismiss()
@@ -109,13 +114,17 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
     )
 }
 
+
 @Composable
 fun WeightHistoryChart(dayDataDao: DayDataDao, dayNumber: Int) {
-    val weightData = dayDataDao.getWeightsForDay(dayNumber) // Recupera os pesos armazenados
-    val chartData = remember { mutableStateOf(weightData) }
+    val weight = remember { mutableStateOf<Float?>(null) }
+
+    LaunchedEffect(dayNumber) {
+        weight.value = dayDataDao.getWeightForDay(dayNumber)
+    }
 
     Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-        // Exemplo de gráfico simples
-        Text(text = "History Graph for Day $dayNumber: ${chartData.value.joinToString()}")
+        Text(text = "Weight for Day $dayNumber: ${weight.value ?: "No data"}")
     }
 }
+
