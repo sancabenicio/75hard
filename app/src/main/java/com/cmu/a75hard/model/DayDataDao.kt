@@ -26,11 +26,11 @@ interface DayDataDao {
     suspend fun getAllProgressUrls(): List<ProgressImage>
 
 
-    @Query("SELECT weight FROM weights WHERE dayNumber = :dayNumber")
-    fun getWeightsForDay(dayNumber: Int): List<Float>
+    @Query("SELECT weight FROM day_data WHERE dayNumber = :dayNumber")
+    suspend fun getWeightForDay(dayNumber: Int): Float?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertWeight(dayNumber: Int, weight: Float)
+    @Query("UPDATE day_data SET weight = :weight WHERE dayNumber = :dayNumber")
+    suspend fun updateWeightForDay(dayNumber: Int, weight: Float)
 
     // Classe de suporte para armazenar dia e URL
     data class ProgressImage(
