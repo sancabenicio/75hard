@@ -25,9 +25,17 @@ interface DayDataDao {
     @Query("SELECT dayNumber, progressPictureUrl FROM day_data WHERE progressPictureUrl IS NOT NULL")
     suspend fun getAllProgressUrls(): List<ProgressImage>
 
+
+    @Query("SELECT weight FROM weights WHERE dayNumber = :dayNumber")
+    fun getWeightsForDay(dayNumber: Int): List<Float>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertWeight(dayNumber: Int, weight: Float)
+
     // Classe de suporte para armazenar dia e URL
     data class ProgressImage(
         val dayNumber: Int,
         val progressPictureUrl: String
     )
+
 }
