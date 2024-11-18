@@ -21,7 +21,7 @@ abstract class MyDatabase : RoomDatabase() {
                     MyDatabase::class.java,
                     "day_data_database"
                 )
-                    .fallbackToDestructiveMigration() // Permite que o banco de dados seja reconstruído se houver mudanças no esquema
+                    .fallbackToDestructiveMigration() // Permite que a BD seja reconstruída se houver mudanças no esquema
                     .build()
                 INSTANCE = instance
                 instance

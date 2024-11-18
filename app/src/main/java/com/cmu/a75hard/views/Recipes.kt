@@ -183,7 +183,7 @@ fun RecipeListScreen(navController: NavController) {
     val selectedCategories = remember { mutableStateListOf<String>() }
 
     // List of categories
-    val categories = listOf("Italian", "Mexican", "Indian", "Chinese", "American", "Vegetarian")
+    val categories = listOf("Beef", "Breakfast", "Chicken", "Dessert", "Goat", "Lamb", "Miscellaneous", "Pasta", "Pork", "Seafood", "Side", "Starter", "Vegan", "Vegeterian")
 
     Scaffold(
         topBar = {
@@ -257,11 +257,11 @@ fun CategoryDialog(
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                containerColor = MaterialTheme.colorScheme.surfaceVariant // Cor de fundo do diálogo
             ),
             modifier = Modifier
                 .fillMaxWidth(0.9f)
-                .wrapContentHeight()
+                .heightIn(max = 400.dp) // Define a altura máxima do diálogo
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -274,35 +274,44 @@ fun CategoryDialog(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
-                // List of checkable categories
-                categories.forEach { category ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                if (selectedCategories.contains(category)) {
-                                    selectedCategories.remove(category)
-                                } else {
-                                    selectedCategories.add(category)
-                                }
-                            },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = selectedCategories.contains(category),
-                            onCheckedChange = {
-                                if (it) {
-                                    selectedCategories.add(category)
-                                } else {
-                                    selectedCategories.remove(category)
-                                }
+                // Scrollable list of checkable categories
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f) // Permite que a lista preencha o espaço disponível
+                        .verticalScroll(rememberScrollState()) // Habilita o scroll
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        categories.forEach { category ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (selectedCategories.contains(category)) {
+                                            selectedCategories.remove(category)
+                                        } else {
+                                            selectedCategories.add(category)
+                                        }
+                                    },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = selectedCategories.contains(category),
+                                    onCheckedChange = {
+                                        if (it) {
+                                            selectedCategories.add(category)
+                                        } else {
+                                            selectedCategories.remove(category)
+                                        }
+                                    }
+                                )
+                                Text(
+                                    text = category,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
-                        )
-                        Text(
-                            text = category,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        }
                     }
                 }
 
@@ -317,7 +326,7 @@ fun CategoryDialog(
                         Text(text = "Cancel", color = MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = {
-                        // Apply the selected categories (implement your filter logic here)
+                        // Apply the selected categories (implemente sua lógica de filtro aqui)
                         onDismiss()
                     }) {
                         Text(text = "Apply", color = MaterialTheme.colorScheme.primary)

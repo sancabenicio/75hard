@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
-                var isDarkTheme by remember { mutableStateOf(true) } // Estado para controlar o tema
+                var isDarkTheme by remember { mutableStateOf(false) } // Estado para controlar o tema
 
 
                 _75HardTheme(darkTheme = isDarkTheme) {
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                         Column(modifier = Modifier.padding(paddingValues)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = "RecipeListScreen"
+                                startDestination = "loginScreen"
                             ) {
                                 composable("dailyTasks") {
                                     DailyTasksScreen(navController, dayDataDao, dayNumber = 1)
