@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                         Column(modifier = Modifier.padding(paddingValues)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = "loginScreen"
+                                startDestination = "dailyTasks"
                             ) {
                                 composable("dailyTasks") {
                                     DailyTasksScreen(navController, dayDataDao)
@@ -116,14 +116,15 @@ class MainActivity : ComponentActivity() {
                                 composable("RecipeDetailsScreen"){
                                     RecipeDetailsScreen(navController)
                                 }
+                                composable("weight") {
+                                    WeightScreen(
+                                        navController = navController,
+                                        dayDataDao = dayDataDao,
+                                        dayNumber = 1 // Substitua "1" pelo dia que você deseja exibir
+                                    )
+                                }
                             }
-                            composable("weight") {
-                                WeightScreen(
-                                    navController = navController,
-                                    dayDataDao = dayDataDao,
-                                    dayNumber = 1 // Substitua "1" pelo dia que você deseja exibir
-                                )
-                            }
+
                         }
                     }
                 }

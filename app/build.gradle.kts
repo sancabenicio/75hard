@@ -112,6 +112,7 @@ dependencies {
 
     // Coroutines
     implementation ("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.6.4")
 
     // Encriptacao de Password
     implementation ("at.favre.lib:bcrypt:0.9.0")

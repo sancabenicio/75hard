@@ -183,7 +183,7 @@ fun RecipeListScreen(navController: NavController) {
     val selectedCategories = remember { mutableStateListOf<String>() }
 
     // List of categories
-    val categories = listOf("Beef", "Breakfast", "Chicken", "Dessert", "Goat", "Lamb", "Miscellaneous", "Pasta", "Pork", "Seafood", "Side", "Starter", "Vegan", "Vegeterian")
+    val categories = listOf("Beef", "Breakfast", "Chicken", "Dessert", "Goat", "Lamb", "Miscellaneous", "Pasta", "Pork", "Seafood", "Side", "Starter", "Vegan", "Vegetarian")
 
     Scaffold(
         topBar = {
@@ -200,16 +200,27 @@ fun RecipeListScreen(navController: NavController) {
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground // Title text color
                         )
-                        IconButton(onClick = {
-                            // Show dialog when Categories button is clicked
-                            showDialog.value = true
-                        }) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_filter), // Replace with your filter icon
-                                contentDescription = "Categories",
-                                tint = MaterialTheme.colorScheme.primary // Icon color
-                            )
-                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_back), // Replace with your back arrow icon
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.primary // Icon color
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = {
+                        // Show dialog when Categories button is clicked
+                        showDialog.value = true
+                    }) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_filter), // Replace with your filter icon
+                            contentDescription = "Categories",
+                            tint = MaterialTheme.colorScheme.primary // Icon color
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -243,6 +254,7 @@ fun RecipeListScreen(navController: NavController) {
         }
     )
 }
+
 
 @Composable
 fun CategoryDialog(

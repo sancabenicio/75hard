@@ -42,7 +42,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
             selected = currentRoute == "weight", // Verifica se é a rota atual
             onClick = {
                 if (currentRoute != "weight") {
-                    navController.navigate("") {
+                    navController.navigate("weight") {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
@@ -54,8 +54,6 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
                 selectedTextColor = MaterialTheme.colorScheme.onSecondary,
                 indicatorColor = MaterialTheme.colorScheme.surface
             )
-            selected = false,
-            onClick = { navController.navigate("weight") }
         )
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = "Settings") },

@@ -37,6 +37,8 @@ import com.cmu.a75hard.model.WorkoutData
 import com.google.android.gms.maps.CameraUpdateFactory
 import kotlinx.coroutines.tasks.await
 
+
+
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable

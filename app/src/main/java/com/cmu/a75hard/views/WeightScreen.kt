@@ -1,15 +1,10 @@
 package com.cmu.a75hard.views
 
 import com.cmu.a75hard.model.DayDataDao
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -17,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
-import com.cmu.a75hard.components.BottomNavigationBar
 import kotlinx.coroutines.launch
 
 @Composable
@@ -25,7 +19,6 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
     var showDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        bottomBar = { BottomNavigationBar(navController = navController) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -39,11 +32,11 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
             ) {
                 Text(text = "Weight", fontSize = 24.sp)
                 Row {
-                    IconButton(onClick = { navController.navigate("recipes") }) {
+                    IconButton(onClick = { navController.navigate("recipeListScreen") }) {
                         Icon(painter = painterResource(id = R.drawable.ic_diet), contentDescription = "Recipes")
                     }
                     IconButton(onClick = { navController.navigate("ranking") }) {
-                        Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking")
+                        Icon(painter = painterResource(id = R.drawable.ic_trophy), contentDescription = "Ranking")
                     }
                 }
             }
