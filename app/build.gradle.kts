@@ -69,6 +69,7 @@ dependencies {
     implementation ("androidx.compose.material:material-icons-core:1.5.0")
     implementation ("androidx.compose.material:material-icons-extended:1.5.0")
     implementation(libs.androidx.room.common)
+    implementation(libs.androidx.foundation.layout.android)
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
@@ -122,4 +123,10 @@ dependencies {
 
     // Gestao de sessao (EncrypedSharedPreferences)
     implementation ("androidx.security:security-crypto:1.1.0-alpha03")
+
+    implementation("androidx.compose.material3:material3:1.3.1")
+    implementation("androidx.compose.ui:ui:1.5.0")
+    implementation("androidx.compose.foundation:foundation:1.5.0")
+    implementation("androidx.navigation:navigation-compose:2.6.0")
+
 }
