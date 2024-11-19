@@ -14,8 +14,10 @@ data class DayData(
     val reading: Boolean = false,
     val waterIntake: Double = 0.0,
     val progressPictureUrl: String? = null,
-    val noAlcohol: Boolean = false
+    val noAlcohol: Boolean = false,
+    val weight: Float? = null
 )
+
 
 
 data class WorkoutData(

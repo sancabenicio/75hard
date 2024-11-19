@@ -34,8 +34,17 @@ interface DayDataDao {
     suspend fun getAllProgressUrls(): List<ProgressImage>
 
     // Classe de suporte para armazenar dia e URL de progresso
+
+    @Query("SELECT weight FROM day_data WHERE dayNumber = :dayNumber")
+    suspend fun getWeightForDay(dayNumber: Int): Float?
+
+    @Query("UPDATE day_data SET weight = :weight WHERE dayNumber = :dayNumber")
+    suspend fun updateWeightForDay(dayNumber: Int, weight: Float)
+
+    // Classe de suporte para armazenar dia e URL
     data class ProgressImage(
         val dayNumber: Int,
         val progressPictureUrl: String
     )
+
 }

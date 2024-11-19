@@ -110,6 +110,13 @@ class MainActivity : ComponentActivity() {
                                     RecipeListScreen(navController)
                                 }
                             }
+                            composable("weight") {
+                                WeightScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao,
+                                    dayNumber = 1 // Substitua "1" pelo dia que você deseja exibir
+                                )
+                            }
                         }
                     }
                 }
