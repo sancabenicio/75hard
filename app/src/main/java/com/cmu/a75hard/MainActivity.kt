@@ -19,12 +19,16 @@ import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
 import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.model.weightMeasurement.WeightMeasurementDao
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.*
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var dayDataDao: DayDataDao // Instância do DAO para manipulação de dados
+    private lateinit var userDao: UserDao
+    private lateinit var weightMeasurementDao: WeightMeasurementDao
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +41,8 @@ class MainActivity : ComponentActivity() {
         // Inicialize dayDataDao com uma instância do banco de dados Room
         val database = MyDatabase.getDatabase(applicationContext)
         dayDataDao = database.dayDataDao()
+        userDao = database.userDao()
+        weightMeasurementDao = database.weightMeasurementDao()
 
         setContent {
             if (::dayDataDao.isInitialized) {
@@ -95,10 +101,10 @@ class MainActivity : ComponentActivity() {
                                     WarmUpScreen(navController)
                                 }
                                 composable("loginScreen") {
-                                    LoginScreen(navController)
+                                    LoginScreen(navController, userDao)
                                 }
                                 composable("SignUpScreen") {
-                                    SignUpScreen(navController)
+                                    SignUpScreen(navController, userDao)
                                 }
                                 composable("feedbackScreen") {
                                     FeedbackScreen(navController)
