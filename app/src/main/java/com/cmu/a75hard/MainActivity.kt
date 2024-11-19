@@ -116,6 +116,9 @@ class MainActivity : ComponentActivity() {
                                 composable("RecipeDetailsScreen"){
                                     RecipeDetailsScreen(navController)
                                 }
+                                composable("RankingScreen"){
+                                    RankingScreen(navController)
+                                }
                                 composable("weight") {
                                     WeightScreen(
                                         navController = navController,

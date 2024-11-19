@@ -35,7 +35,7 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
                     IconButton(onClick = { navController.navigate("recipeListScreen") }) {
                         Icon(painter = painterResource(id = R.drawable.ic_diet), contentDescription = "Recipes")
                     }
-                    IconButton(onClick = { navController.navigate("ranking") }) {
+                    IconButton(onClick = { navController.navigate("RankingScreen") }) {
                         Icon(painter = painterResource(id = R.drawable.ic_trophy), contentDescription = "Ranking")
                     }
                 }
