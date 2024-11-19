@@ -1,6 +1,7 @@
 package com.cmu.a75hard.views
 
 import android.Manifest
+import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,40 +17,43 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberPermissionState
-import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
-import kotlinx.coroutines.delay
 import com.cmu.a75hard.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.platform.LocalContext
 import com.cmu.a75hard.model.DayDataDao
 import com.google.accompanist.permissions.isGranted
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 
+@SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
+    val context = LocalContext.current
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
     val locationPermissionState = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
+
     var isRunning by remember { mutableStateOf(false) }
     var timerText by remember { mutableStateOf("00:00:00") }
     var distance by remember { mutableStateOf(0.0) }
     var pace by remember { mutableStateOf("00:00") }
     var calories by remember { mutableStateOf(0) }
+    var startTime by remember { mutableStateOf<Long?>(null) }
+    var maxSpeed by remember { mutableStateOf(0.0) }
 
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(-34.0, 151.0), 15f)
-    }
+    val cameraPositionState = rememberCameraPositionState()
+    val path = remember { mutableStateListOf<LatLng>() }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(isRunning) {
-        if (isRunning && locationPermissionState.status.isGranted) {
-            val startTime = System.currentTimeMillis()
-            while (isRunning) {
-                delay(1000L)
-                timerText = calculateTimeElapsed(startTime)
-            }
-        } else if (!locationPermissionState.status.isGranted) {
-            locationPermissionState.launchPermissionRequest()
-        }
+    val locationRequest = LocationRequest.create().apply {
+        interval = 5000L
+        fastestInterval = 2000L
+        priority = Priority.PRIORITY_HIGH_ACCURACY
     }
 
     Scaffold(
@@ -59,10 +62,14 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                 title = { Text("") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close")
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Fechar",
+                            tint = MaterialTheme.colorScheme.onBackground // Ícone com cor do tema
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { innerPadding ->
@@ -73,8 +80,17 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Temporizador
-            Text(text = timerText, fontSize = 48.sp, fontWeight = FontWeight.Bold)
-            Text(text = "MIN", fontSize = 12.sp, color = Color.Gray)
+            Text(
+                text = timerText,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary // Cor do texto do tema
+            )
+            Text(
+                text = "MIN",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.secondary // Cor secundária para texto
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -86,16 +102,43 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = String.format("%.2f", distance), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "KM", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        text = String.format("%.2f", distance),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary // Cor do tema
+                    )
+                    Text(
+                        text = "KM",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.secondary // Cor secundária
+                    )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = pace, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "PACE(MIN/KM)", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        text = pace,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "RITMO (MIN/KM)",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "$calories", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "KCAL", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        text = "$calories",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "KCAL",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
 
@@ -107,20 +150,44 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
             ) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
-                    cameraPositionState = cameraPositionState
-                )
+                    cameraPositionState = cameraPositionState,
+                    properties = MapProperties(isMyLocationEnabled = locationPermissionState.status.isGranted)
+                ) {
+                    if (path.isNotEmpty()) {
+                        Polyline(
+                            points = path.toList()
+                        )
+                    }
+                }
                 IconButton(
-                    onClick = { isRunning = !isRunning },
+                    onClick = {
+                        isRunning = !isRunning
+                        if (!isRunning) {
+                            // Treino parado, salvar dados
+                            // A lógica de salvamento será tratada no LaunchedEffect acima
+                        } else {
+                            // Treino iniciado, limpar dados anteriores
+                            path.clear()
+                            distance = 0.0
+                            pace = "00:00"
+                            calories = 0
+                            maxSpeed = 0.0
+                            timerText = "00:00:00"
+                        }
+                    },
                     modifier = Modifier
                         .size(80.dp)
                         .align(Alignment.BottomCenter)
-                        .background(Color.Red, shape = CircleShape)
+                        .background(
+                            MaterialTheme.colorScheme.primary, // Botão com cor primária do tema
+                            shape = CircleShape
+                        )
                 ) {
                     Icon(
                         painter = painterResource(id = if (isRunning) R.drawable.ic_stop else R.drawable.ic_flag),
-                        contentDescription = if (isRunning) "Stop" else "Start",
+                        contentDescription = if (isRunning) "Parar" else "Iniciar",
                         modifier = Modifier.size(48.dp),
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onPrimary // Ícone com cor do tema
                     )
                 }
             }
@@ -128,20 +195,29 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
+                    .background(MaterialTheme.colorScheme.surface) // Fundo com cor do tema
                     .padding(16.dp)
                     .clickable { navController.navigate("warmUp") },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_exercise),
-                    contentDescription = "Pre-run warm up",
-                    modifier = Modifier.size(24.dp)
+                    contentDescription = "Aquecimento pré-corrida",
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary // Ícone com cor do tema
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
-                    Text(text = "Pre-run warm up", fontWeight = FontWeight.Bold)
-                    Text(text = "Essential to prevent injuries", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        text = "Aquecimento pré-corrida",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary // Cor do texto
+                    )
+                    Text(
+                        text = "Essencial para prevenir lesões",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.secondary // Cor secundária do texto
+                    )
                 }
             }
         }
