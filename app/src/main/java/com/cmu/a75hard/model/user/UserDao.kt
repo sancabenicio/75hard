@@ -27,8 +27,4 @@ interface UserDao {
     @Query("SELECT * FROM User_table WHERE email = :email LIMIT 1")
     suspend fun getUserByEmail(email: String): User?
 
-    @Transaction
-    @Query("SELECT * FROM user_table WHERE userId = :userId")
-    suspend fun getUserWithWeightMeasurements(userId: Int): UserWithWeightMeasurements?
-
 }

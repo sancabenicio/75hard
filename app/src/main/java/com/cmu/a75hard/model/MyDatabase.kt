@@ -4,24 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
 import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.model.user.User
-import com.cmu.a75hard.model.weightMeasurement.Converters
-import com.cmu.a75hard.model.weightMeasurement.WeightMeasurement
-import com.cmu.a75hard.model.weightMeasurement.WeightMeasurementDao
 
 @Database(
-    entities = [DayData::class, User::class, WeightMeasurement::class],
-    version = 4,
+    entities = [DayData::class, User::class],
+    version = 5,
     exportSchema = false
 )
-@TypeConverters(Converters::class)
 abstract class MyDatabase : RoomDatabase() {
 
     abstract fun dayDataDao(): DayDataDao
     abstract fun userDao(): UserDao
-    abstract fun weightMeasurementDao(): WeightMeasurementDao
 
     companion object {
         @Volatile
