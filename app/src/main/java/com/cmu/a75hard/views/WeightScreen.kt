@@ -119,12 +119,19 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
 fun WeightHistoryChart(dayDataDao: DayDataDao, dayNumber: Int) {
     val weight = remember { mutableStateOf<Float?>(null) }
 
+    // Recuperar peso do banco de dados
     LaunchedEffect(dayNumber) {
         weight.value = dayDataDao.getWeightForDay(dayNumber)
     }
 
     Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-        Text(text = "Weight for Day $dayNumber: ${weight.value ?: "No data"}")
+        Text(
+            text = if (weight.value != null) {
+                "Weight for Day $dayNumber: ${weight.value} kg"
+            } else {
+                "No weight data for Day $dayNumber"
+            }
+        )
     }
 }
 
