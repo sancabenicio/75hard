@@ -34,6 +34,7 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
 
     val email = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    val errorMessage = remember { mutableStateOf("") }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -58,7 +59,7 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     text = "75",
                     style = TextStyle(
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 150.sp, // Increased size
+                        fontSize = 150.sp,
                         fontFamily = customFont,
                         fontWeight = FontWeight.Bold
                     )
@@ -68,12 +69,15 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
             // Email TextField
             OutlinedTextField(
                 value = email.value,
-                onValueChange = { email.value = it },
+                onValueChange = {
+                    email.value = it
+                    errorMessage.value = "" // Limpa a mensagem de erro
+                },
                 label = { Text("Email", color = MaterialTheme.colorScheme.onBackground) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 5.dp),
-                shape = RoundedCornerShape(5.dp), // Cantos arredondados para o TextField
+                shape = RoundedCornerShape(5.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.background,
                     unfocusedContainerColor = MaterialTheme.colorScheme.background,
@@ -82,19 +86,21 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     focusedIndicatorColor = MaterialTheme.colorScheme.primary,
                     unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
                 )
-
             )
 
             // Password TextField
             OutlinedTextField(
                 value = password.value,
-                onValueChange = { password.value = it },
+                onValueChange = {
+                    password.value = it
+                    errorMessage.value = "" // Limpa a mensagem de erro
+                },
                 label = { Text("Password", color = MaterialTheme.colorScheme.onBackground) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(5.dp), // Cantos arredondados para o TextField
+                shape = RoundedCornerShape(5.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.background,
                     unfocusedContainerColor = MaterialTheme.colorScheme.background,
@@ -103,8 +109,17 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     focusedIndicatorColor = MaterialTheme.colorScheme.primary,
                     unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
                 )
-
             )
+
+            // Error Message
+            if (errorMessage.value.isNotEmpty()) {
+                Text(
+                    text = errorMessage.value,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                )
+            }
 
             Spacer(modifier = Modifier.height(100.dp))
 
@@ -114,14 +129,16 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     coroutineScope.launch {
                         val user = userDao.getUserByEmail(email.value)
 
-                        if (user != null ) {
+                        if (user != null) {
                             val result = BCrypt.verifyer().verify(password.value.toCharArray(), user.password)
 
                             if (result.verified) {
                                 navController.navigate("dailyTasks")
+                            } else {
+                                errorMessage.value = "Credenciais inválidas. Por favor, tente novamente."
                             }
                         } else {
-                            // EXIBIR MSG DE ERRO(CREDENCIAIS ERRADAS)
+                            errorMessage.value = "Credenciais inválidas. Por favor, tente novamente."
                         }
                     }
                 },
@@ -129,18 +146,18 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     .fillMaxWidth()
                     .padding(bottom = 5.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(12.dp) // Cantos arredondados para o botão
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Login", color = MaterialTheme.colorScheme.onPrimary)
             }
 
             // Sign Up Button
             OutlinedButton(
-                onClick = { navController.navigate("SignUpScreen")},
+                onClick = { navController.navigate("SignUpScreen") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 5.dp),
-                shape = RoundedCornerShape(12.dp), // Cantos arredondados para o botão
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Sign Up", color = MaterialTheme.colorScheme.primary)
@@ -150,7 +167,7 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
             OutlinedButton(
                 onClick = {},
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp), // Cantos arredondados para o botão
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) {
                 Row(
@@ -158,7 +175,7 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_google_logo), // Substitua pelo recurso da imagem
+                        painter = painterResource(R.drawable.ic_google_logo),
                         contentDescription = "Google Icon",
                         modifier = Modifier.size(24.dp)
                     )
@@ -170,6 +187,8 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
     }
 }
 
+
+
 @Composable
 fun SignUpScreen(navController: NavController, userDao: UserDao) {
 
@@ -180,6 +199,9 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
     val city = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
     val height = remember { mutableStateOf("") }
+
+    // Estado para armazenar a mensagem de erro geral
+    val errorMessage = remember { mutableStateOf("") }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -199,206 +221,170 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(top = 25.dp),
-                verticalArrangement = Arrangement.Top
+                verticalArrangement = Arrangement.Top,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Primeiro Nome TextField
                 OutlinedTextField(
                     value = firstName.value,
-                    onValueChange = { firstName.value = it },
+                    onValueChange = {
+                        firstName.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("Firstname", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
                 // Sobrenome TextField
                 OutlinedTextField(
                     value = lastName.value,
-                    onValueChange = { lastName.value = it },
+                    onValueChange = {
+                        lastName.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("LastName", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
                 // Email TextField
                 OutlinedTextField(
                     value = email.value,
-                    onValueChange = { email.value = it},
+                    onValueChange = {
+                        email.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("Email", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
-                // Morada TextField
+                // Address TextField
                 OutlinedTextField(
                     value = address.value,
-                    onValueChange = { address.value = it },
+                    onValueChange = {
+                        address.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("Address", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
-                // Cidade TextField
+                // City TextField
                 OutlinedTextField(
                     value = city.value,
-                    onValueChange = { city.value = it },
+                    onValueChange = {
+                        city.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("City", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
                 // Altura TextField
                 OutlinedTextField(
                     value = height.value,
-                    onValueChange = { height.value = it },
+                    onValueChange = {
+                        height.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("Height (cm)", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 5.dp)
                 )
 
                 // Palavra-Passe TextField
                 OutlinedTextField(
                     value = password.value,
-                    onValueChange = { password.value = it },
+                    onValueChange = {
+                        password.value = it
+                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                    },
                     label = { Text("Password", color = MaterialTheme.colorScheme.onBackground) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.onSurface
-                    )
+                        .padding(bottom = 16.dp)
                 )
+
+                // Error Message
+                if (errorMessage.value.isNotEmpty()) {
+                    Text(
+                        text = errorMessage.value,
+                        color = MaterialTheme.colorScheme.error,
+                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    )
+                }
+
             }
 
-            // Buttons at the bottom
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 50.dp),
-                verticalArrangement = Arrangement.Bottom
-            ) {
-                // Register Button
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            if (firstName.value.isNotEmpty() && lastName.value.isNotEmpty() &&
-                                email.value.isNotEmpty() && address.value.isNotEmpty() &&
-                                city.value.isNotEmpty() && password.value.isNotEmpty()) {
+            // Botão de Registro
+            Button(
+                onClick = {
+                    coroutineScope.launch {
+                        // Reset no estado de erro
+                        errorMessage.value = ""
 
-                                val existingUser = userDao.getUserByEmail(email.value) // verifica se já existe um user com o email passado
+                        // Validações
+                        if (firstName.value.isEmpty() || lastName.value.isEmpty() ||
+                            email.value.isEmpty() || address.value.isEmpty() ||
+                            city.value.isEmpty() || password.value.isEmpty()
+                        ) {
+                            errorMessage.value = "Por favor, preencha todos os campos."
+                        } else {
+                            val existingUser = userDao.getUserByEmail(email.value)
 
-                                if (existingUser == null) { //se não existir, cria um novo user
-
-                                    val hashedPassword = BCrypt.withDefaults().hashToString(12, password.value.toCharArray())
-
-                                    val newUser = User(
-                                        firstName = firstName.value,
-                                        lastName = lastName.value,
-                                        email = email.value,
-                                        address = address.value,
-                                        city = city.value,
-                                        height = height.value.toIntOrNull() ?:0, // Converte para Int, padrão 0 se inválido
-                                        password = hashedPassword
-                                    )
-
-                                    userDao.insert(newUser) //adiciona o user a DB
-
-                                    navController.navigate("dailyTasks")
-                                } else {
-                                    // EMITIR MSG DE ERRO(EMAIL JA RESGISTADO)
-                                }
+                            if (existingUser != null) {
+                                errorMessage.value = "Email já registrado. Tente outro."
                             } else {
-                                // EMITIR MSG DE ERRO(FALTA DE VALORES)
+                                val hashedPassword = BCrypt.withDefaults().hashToString(12, password.value.toCharArray())
+
+                                val newUser = User(
+                                    firstName = firstName.value,
+                                    lastName = lastName.value,
+                                    email = email.value,
+                                    address = address.value,
+                                    city = city.value,
+                                    height = height.value.toIntOrNull() ?: 0, // Converte para Int, padrão 0 se inválido
+                                    password = hashedPassword
+                                )
+
+                                userDao.insert(newUser) // Adiciona o usuário ao banco de dados
+                                navController.navigate("dailyTasks") // Navega para outra tela
                             }
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Register", color = MaterialTheme.colorScheme.onPrimary)
-                }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Register", color = MaterialTheme.colorScheme.onPrimary)
+            }
 
-                // Sign In Button
-                OutlinedButton(
-                    onClick = {navController.navigate("loginScreen")},
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text("Sign In", color = MaterialTheme.colorScheme.primary)
-                }
+            // Botão de Login
+            OutlinedButton(
+                onClick = { navController.navigate("loginScreen") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text("Sign In", color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
+
 
 
