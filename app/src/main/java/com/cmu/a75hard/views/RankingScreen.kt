@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberImagePainter
-import com.cmu.a75hard.components.BottomNavigationBar
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.cmu.a75hard.R
@@ -45,7 +44,7 @@ fun RankingScreen(navController: NavController) {
         UserDetails(16, "Kevin", 156, "https://example.com/profile16.jpg")
     )
 
-    var selectedUser by remember { mutableStateOf<UserDetails?>(null) } // Estado para o usuário selecionado
+    var selectedUser by remember { mutableStateOf<UserDetails?>(null) }
 
     Scaffold(
         topBar = {
@@ -64,7 +63,6 @@ fun RankingScreen(navController: NavController) {
                 )
             )
         },
-        bottomBar = { BottomNavigationBar(navController = navController, currentRoute = "ranking") },
         content = { padding ->
             Column(
                 modifier = Modifier
@@ -136,7 +134,7 @@ fun RankingScreen(navController: NavController) {
                                         modifier = Modifier
                                             .size(30.dp)
                                             .padding(start = 4.dp),
-                                        tint = Color(0xFFFFD700) // Cor dourada para o troféu
+                                        tint = Color(0xFFFFD700)
                                     )
                                 }
                             }

@@ -39,7 +39,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = "Weight") },
             label = { Text("Weight") },
-            selected = currentRoute == "weight", // Verifica se é a rota atual
+            selected = currentRoute == "weight",
             onClick = {
                 if (currentRoute != "weight") {
                     navController.navigate("weight") {
@@ -58,7 +58,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = "Settings") },
             label = { Text("Settings") },
-            selected = currentRoute == "accountPage", // Verifica se é a rota atual
+            selected = currentRoute == "accountPage",
             onClick = {
                 if (currentRoute != "accountPage") {
                     navController.navigate("accountPage") {
