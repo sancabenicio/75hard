@@ -19,13 +19,15 @@ import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
 import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var dayDataDao: DayDataDao // DAO instance for data manipulation
+    private lateinit var dayDataDao: DayDataDao // Instância do DAO para manipulação de dados
+    private lateinit var userDao: UserDao
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
         // Initialize dayDataDao with an instance of the Room database
         val database = MyDatabase.getDatabase(applicationContext)
         dayDataDao = database.dayDataDao()
+        userDao = database.userDao()
 
         // Request notification permission and schedule daily reminders
         requestNotificationPermissionAndScheduleReminder()
@@ -43,7 +46,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
-                var isDarkTheme by remember { mutableStateOf(true) } // State to control the theme
+                var isDarkTheme by remember { mutableStateOf(false) } // Estado para controlar o tema
+
 
                 _75HardTheme(darkTheme = isDarkTheme) {
                     Scaffold(
@@ -95,10 +99,10 @@ class MainActivity : ComponentActivity() {
                                     WarmUpScreen(navController)
                                 }
                                 composable("loginScreen") {
-                                    LoginScreen(navController)
+                                    LoginScreen(navController, userDao)
                                 }
-                                composable("signUpScreen") {
-                                    SignUpScreen(navController)
+                                composable("SignUpScreen") {
+                                    SignUpScreen(navController, userDao)
                                 }
                                 composable("feedbackScreen") {
                                     FeedbackScreen(navController)
@@ -108,6 +112,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable("recipeListScreen") {
                                     RecipeListScreen(navController)
+                                }
+                                composable("RecipeDetailsScreen"){
+                                    RecipeDetailsScreen(navController)
                                 }
                             }
                             composable("weight") {

@@ -4,11 +4,18 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.model.user.User
 
-@Database(entities = [DayData::class], version = 3, exportSchema = false)
+@Database(
+    entities = [DayData::class, User::class],
+    version = 5,
+    exportSchema = false
+)
 abstract class MyDatabase : RoomDatabase() {
 
     abstract fun dayDataDao(): DayDataDao
+    abstract fun userDao(): UserDao
 
     companion object {
         @Volatile
@@ -21,7 +28,7 @@ abstract class MyDatabase : RoomDatabase() {
                     MyDatabase::class.java,
                     "day_data_database"
                 )
-                    .fallbackToDestructiveMigration() // Permite que o banco de dados seja reconstruído se houver mudanças no esquema
+                    .fallbackToDestructiveMigration() // Permite que a BD seja reconstruída se houver mudanças no esquema
                     .build()
                 INSTANCE = instance
                 instance
