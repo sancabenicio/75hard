@@ -35,8 +35,8 @@ private val DarkColorScheme = darkColorScheme(
 
 @Composable
 fun _75HardTheme(
-    darkTheme: Boolean = true, // Sempre tema escuro
-    dynamicColor: Boolean = false, // Desative cores dinâmicas
+    darkTheme: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

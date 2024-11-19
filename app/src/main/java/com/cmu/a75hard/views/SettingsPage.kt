@@ -35,8 +35,7 @@ fun AccountPage(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit // Callback para alterar o estado do tema
 ) {
-    // Defina o número de telefone de suporte
-    val supportPhoneNumber = "123456789" // Substitua pelo número de telefone real
+    val supportPhoneNumber = "123456789"
 
     // State to track logout dialog visibility
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -76,7 +75,6 @@ fun AccountPage(
                 onClick = { navController.navigate("feedbackScreen") }
             )
 
-            // Novo item para Chamada de Suporte
             SettingItem(
                 iconId = R.drawable.ic_support, // Substitua pelo ícone desejado
                 label = "Support",

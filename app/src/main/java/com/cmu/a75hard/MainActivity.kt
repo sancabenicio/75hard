@@ -26,7 +26,7 @@ import com.cmu.a75hard.workers.ScheduleReminder
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var dayDataDao: DayDataDao // Instância do DAO para manipulação de dados
+    private lateinit var dayDataDao: DayDataDao
     private lateinit var userDao: UserDao
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
-                var isDarkTheme by remember { mutableStateOf(false) } // Estado para controlar o tema
+                var isDarkTheme by remember { mutableStateOf(false) } // state to control app theme
 
 
                 _75HardTheme(darkTheme = isDarkTheme) {
@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                             val currentDestination = currentRoute?.destination?.route
 
                             // Show BottomNavigationBar only on specific routes
-                            if (currentDestination in listOf("accountPage", "dailyTasks", "weight")) {
+                            if (currentDestination in listOf("accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight")) {
                                 BottomNavigationBar(
                                     navController = navController,
                                     currentRoute = currentDestination
@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
                                     WeightScreen(
                                         navController = navController,
                                         dayDataDao = dayDataDao,
-                                        dayNumber = 1 // Substitua "1" pelo dia que você deseja exibir
+                                        dayNumber = 1
                                     )
                                 }
                             }
@@ -136,22 +136,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestNotificationPermissionAndScheduleReminder() {
-        // For Android 13 (API level 33) and above, request notification permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val requestPermissionLauncher = registerForActivityResult(
                 ActivityResultContracts.RequestPermission()
             ) { isGranted: Boolean ->
                 if (isGranted) {
-                    // Permission granted, schedule the daily reminder
                     ScheduleReminder.scheduleDailyReminder(this)
                 } else {
-                    // Permission denied, handle accordingly
-                    // You may want to inform the user that notifications are disabled
+                    // Permission denied, handle accordingly inform the user that notifications are disabled
                 }
             }
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            // For devices below Android 13, schedule the daily reminder directly
             ScheduleReminder.scheduleDailyReminder(this)
         }
     }

@@ -26,7 +26,7 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
     val scope = rememberCoroutineScope()
     var progressImages by remember { mutableStateOf<List<DayDataDao.ProgressImage>>(emptyList()) }
 
-    // Carrega os dados de URLs de progresso do banco de dados
+    // Carrega os dados de URLs de progresso da BD
     LaunchedEffect(Unit) {
         scope.launch {
             progressImages = dayDataDao.getAllProgressUrls()
@@ -39,14 +39,14 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Linha com a seta de voltar e o título
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
             IconButton(onClick = { navController.popBackStack() }) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_back), // Certifique-se de ter um ícone de seta
+                    painter = painterResource(R.drawable.ic_back),
                     contentDescription = "Back"
                 )
             }

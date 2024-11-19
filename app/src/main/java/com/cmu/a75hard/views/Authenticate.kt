@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import at.favre.lib.crypto.bcrypt.BCrypt
 
 val customFont = FontFamily(
-    Font(R.font.sport_font) // Substitua "sport_font" pelo nome do arquivo de fonte
+    Font(R.font.sport_font)
 )
 
 @Composable
@@ -93,7 +93,7 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                 value = password.value,
                 onValueChange = {
                     password.value = it
-                    errorMessage.value = "" // Limpa a mensagem de erro
+                    errorMessage.value = ""
                 },
                 label = { Text("Password", color = MaterialTheme.colorScheme.onBackground) },
                 visualTransformation = PasswordVisualTransformation(),
@@ -135,10 +135,10 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                             if (result.verified) {
                                 navController.navigate("dailyTasks")
                             } else {
-                                errorMessage.value = "Credenciais inválidas. Por favor, tente novamente."
+                                errorMessage.value = "Invalid credentials. Please try again."
                             }
                         } else {
-                            errorMessage.value = "Credenciais inválidas. Por favor, tente novamente."
+                            errorMessage.value = "Invalid credentials. Please try again."
                         }
                     }
                 },
@@ -200,7 +200,6 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
     val password = remember { mutableStateOf("") }
     val height = remember { mutableStateOf("") }
 
-    // Estado para armazenar a mensagem de erro geral
     val errorMessage = remember { mutableStateOf("") }
 
     val coroutineScope = rememberCoroutineScope()
@@ -215,7 +214,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Inputs at the top
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,7 +228,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = firstName.value,
                     onValueChange = {
                         firstName.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = "" // cleans error message
                     },
                     label = { Text("Firstname", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -242,7 +241,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = lastName.value,
                     onValueChange = {
                         lastName.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("LastName", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -255,7 +254,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = email.value,
                     onValueChange = {
                         email.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("Email", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -268,7 +267,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = address.value,
                     onValueChange = {
                         address.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("Address", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -281,7 +280,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = city.value,
                     onValueChange = {
                         city.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("City", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -294,7 +293,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = height.value,
                     onValueChange = {
                         height.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("Height (cm)", color = MaterialTheme.colorScheme.onBackground) },
                     modifier = Modifier
@@ -307,7 +306,7 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                     value = password.value,
                     onValueChange = {
                         password.value = it
-                        errorMessage.value = "" // Limpa a mensagem de erro ao editar
+                        errorMessage.value = ""
                     },
                     label = { Text("Password", color = MaterialTheme.colorScheme.onBackground) },
                     visualTransformation = PasswordVisualTransformation(),
@@ -334,17 +333,17 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                         // Reset no estado de erro
                         errorMessage.value = ""
 
-                        // Validações
+
                         if (firstName.value.isEmpty() || lastName.value.isEmpty() ||
                             email.value.isEmpty() || address.value.isEmpty() ||
                             city.value.isEmpty() || password.value.isEmpty()
                         ) {
-                            errorMessage.value = "Por favor, preencha todos os campos."
+                            errorMessage.value = "Please fill in all fields."
                         } else {
                             val existingUser = userDao.getUserByEmail(email.value)
 
                             if (existingUser != null) {
-                                errorMessage.value = "Email já registrado. Tente outro."
+                                errorMessage.value = "Email already registered."
                             } else {
                                 val hashedPassword = BCrypt.withDefaults().hashToString(12, password.value.toCharArray())
 
@@ -358,8 +357,8 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                                     password = hashedPassword
                                 )
 
-                                userDao.insert(newUser) // Adiciona o usuário ao banco de dados
-                                navController.navigate("dailyTasks") // Navega para outra tela
+                                userDao.insert(newUser)
+                                navController.navigate("dailyTasks")
                             }
                         }
                     }
