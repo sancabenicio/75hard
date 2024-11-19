@@ -60,6 +60,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview:1.1.0")
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation("androidx.navigation:navigation-compose:2.4.0")
+    implementation(libs.androidx.room.common)
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
@@ -100,4 +101,16 @@ dependencies {
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     kapt("androidx.room:room-compiler:$roomVersion")
+
+    // Coroutines
+    implementation ("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.1")
+
+    // Encriptacao de Password
+    implementation ("at.favre.lib:bcrypt:0.9.0")
+
+    // Player de videos
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:12.1.0")
+
+    // Gestao de sessao (EncrypedSharedPreferences)
+    implementation ("androidx.security:security-crypto:1.1.0-alpha03")
 }

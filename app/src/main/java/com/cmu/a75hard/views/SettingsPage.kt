@@ -32,22 +32,28 @@ fun AccountPage(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit // Callback para alterar o estado do tema
 ) {
+    // State to track logout dialog visibility
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(text = "Settings", fontWeight = FontWeight.Bold) }
             )
         }
-    ) { paddingValues -> // Recebe os valores de padding do Scaffold
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues) // Aplica o padding fornecido pelo Scaffold
-                .padding(horizontal = 16.dp, vertical = 8.dp) // Padding adicional para layout
-                .verticalScroll(rememberScrollState()) // Habilita rolagem para muitos itens
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            // Itens de configuração
-            SettingItem(iconId = R.drawable.ic_profile, label = "Profile", onClick = {navController.navigate("profileScreen")})
+            SettingItem(
+                iconId = R.drawable.ic_profile,
+                label = "Profile",
+                onClick = { navController.navigate("profileScreen") }
+            )
             SettingItemWithDropdown(
                 iconId = R.drawable.ic_notifications,
                 label = "Notifications",
@@ -58,17 +64,62 @@ fun AccountPage(
                 label = "Language",
                 options = listOf("English", "Portuguese")
             )
-            SettingItem(iconId = R.drawable.ic_feedback, label = "Feedback", onClick = {navController.navigate("feedbackScreen")})
+            SettingItem(
+                iconId = R.drawable.ic_feedback,
+                label = "Feedback",
+                onClick = { navController.navigate("feedbackScreen") }
+            )
             SettingItemWithToggle(
                 iconId = R.drawable.ic_theme,
                 label = "Theme",
                 isChecked = isDarkTheme,
-                onToggleChange = onThemeChange // Usa o callback para alterar o estado
+                onToggleChange = onThemeChange
             )
-            SettingItem(iconId = R.drawable.ic_logout, label = "Logout", isLogout = true)
+            SettingItem(
+                iconId = R.drawable.ic_logout,
+                label = "Logout",
+                isLogout = true,
+                onClick = { showLogoutDialog = true } // Show logout dialog on click
+            )
+        }
+
+        // Logout confirmation dialog
+        if (showLogoutDialog) {
+            AlertDialog(
+                onDismissRequest = { showLogoutDialog = false }, // Dismiss when clicking outside
+                title = {
+                    Text(
+                        text = "Confirm Logout",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Are you sure you want to logout?",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showLogoutDialog = false
+                        // Perform logout logic here
+                        navController.navigate("loginScreen") // Example navigation to login
+                    }) {
+                        Text("Logout", color = MaterialTheme.colorScheme.primary)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLogoutDialog = false }) {
+                        Text("Cancel", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            )
         }
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
