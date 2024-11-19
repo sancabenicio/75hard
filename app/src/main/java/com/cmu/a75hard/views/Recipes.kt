@@ -47,8 +47,8 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTube
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailsScreen(navController: NavController) {
-    val recipeName = "Nome Receita"
-    val videoId = "1IszT_guI08" // Substitua pelo link do vídeo desejado
+    val recipeName = "Recipe Name"
+    val videoId = "1IszT_guI08"
     val ingredients = listOf(
         "1 pound penne rigate",
         "1/4 cup olive oil",
@@ -76,7 +76,7 @@ fun RecipeDetailsScreen(navController: NavController) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.primary // Color for back button
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 },
@@ -386,7 +386,7 @@ fun RecipeCard(navController: NavController) {
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "Nome receita",
+                    text = "Recipe Name",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondary, // Title color
@@ -401,29 +401,29 @@ fun RecipeCard(navController: NavController) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "\u2022 Ingrediente 1",
+                            text = "\u2022 Ingredient 1",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSecondary // Ingredients color
                         )
                         Text(
-                            text = "\u2022 Ingrediente 2",
+                            text = "\u2022 Ingredient 2",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSecondary
                         )
                         Text(
-                            text = "\u2022 Ingrediente 3",
+                            text = "\u2022 Ingredient 3",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSecondary
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "\u2022 Ingrediente 4",
+                            text = "\u2022 Ingredient 4",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSecondary
                         )
                         Text(
-                            text = "\u2022 Ingrediente 5",
+                            text = "\u2022 Ingredient 5",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSecondary
                         )

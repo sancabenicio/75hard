@@ -23,6 +23,9 @@ import com.cmu.a75hard.components.SettingItem
 import com.cmu.a75hard.components.SettingItemWithDropdown
 import com.cmu.a75hard.components.SettingItemWithToggle
 import androidx.compose.runtime.*
+import android.content.Intent
+import android.net.Uri
+
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,6 +35,9 @@ fun AccountPage(
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit // Callback para alterar o estado do tema
 ) {
+    // Defina o número de telefone de suporte
+    val supportPhoneNumber = "123456789" // Substitua pelo número de telefone real
+
     // State to track logout dialog visibility
     var showLogoutDialog by remember { mutableStateOf(false) }
 
@@ -69,6 +75,19 @@ fun AccountPage(
                 label = "Feedback",
                 onClick = { navController.navigate("feedbackScreen") }
             )
+
+            // Novo item para Chamada de Suporte
+            SettingItem(
+                iconId = R.drawable.ic_support, // Substitua pelo ícone desejado
+                label = "Support",
+                onClick = {
+                    val intent = Intent(Intent.ACTION_DIAL).apply {
+                        data = Uri.parse("tel:$supportPhoneNumber")
+                    }
+                    navController.context.startActivity(intent)
+                }
+            )
+
             SettingItemWithToggle(
                 iconId = R.drawable.ic_theme,
                 label = "Theme",
@@ -104,8 +123,7 @@ fun AccountPage(
                 confirmButton = {
                     TextButton(onClick = {
                         showLogoutDialog = false
-                        // Perform logout logic here
-                        navController.navigate("loginScreen") // Example navigation to login
+                        navController.navigate("loginScreen")
                     }) {
                         Text("Logout", color = MaterialTheme.colorScheme.primary)
                     }
