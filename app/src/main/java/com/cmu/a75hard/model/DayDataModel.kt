@@ -27,3 +27,5 @@ data class WorkoutData(
     val caloriesBurned: Int,
     val distance: Double
 )
+
+
