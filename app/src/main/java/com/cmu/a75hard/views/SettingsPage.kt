@@ -90,7 +90,7 @@ fun AccountPage(
                 iconId = R.drawable.ic_theme,
                 label = "Theme",
                 isChecked = isDarkTheme,
-                onToggleChange = onThemeChange
+                onToggleChange = { onThemeChange(it) }
             )
             SettingItem(
                 iconId = R.drawable.ic_logout,

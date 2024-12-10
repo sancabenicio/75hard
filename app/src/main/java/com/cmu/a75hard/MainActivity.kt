@@ -21,6 +21,7 @@ import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.ui.theme._75HardTheme
+import com.cmu.a75hard.utils.ThemePreferences
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
 
@@ -28,12 +29,20 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var dayDataDao: DayDataDao
     private lateinit var userDao: UserDao
+    private lateinit var themePreferences: ThemePreferences // Instância de ThemePreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Enable edge-to-edge mode
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        // Initialize ThemePreferences
+        themePreferences = ThemePreferences(this)
+
+        // Retrieve saved theme preference
+        val isDarkThemeSaved = themePreferences.getThemePreference()
+        var isDarkTheme by mutableStateOf(isDarkThemeSaved) // Use mutableStateOf para reatividade
 
         // Initialize dayDataDao with an instance of the Room database
         val database = MyDatabase.getDatabase(applicationContext)
@@ -46,8 +55,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
-                var isDarkTheme by remember { mutableStateOf(false) } // state to control app theme
-
 
                 _75HardTheme(darkTheme = isDarkTheme) {
                     Scaffold(
@@ -55,7 +62,6 @@ class MainActivity : ComponentActivity() {
                             val currentRoute by navController.currentBackStackEntryAsState()
                             val currentDestination = currentRoute?.destination?.route
 
-                            // Show BottomNavigationBar only on specific routes
                             if (currentDestination in listOf("accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight")) {
                                 BottomNavigationBar(
                                     navController = navController,
@@ -81,6 +87,7 @@ class MainActivity : ComponentActivity() {
                                         isDarkTheme = isDarkTheme,
                                         onThemeChange = { newTheme ->
                                             isDarkTheme = newTheme
+                                            themePreferences.saveThemePreference(newTheme) // Save theme preference
                                         }
                                     )
                                 }
@@ -88,8 +95,7 @@ class MainActivity : ComponentActivity() {
                                     DaySelectorScreen(navController, dayDataDao)
                                 }
                                 composable("dailyTasks/{dayNumber}") { backStackEntry ->
-                                    val dayNumber =
-                                        backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                    val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
                                     DailyTasksScreen(navController, dayDataDao)
                                 }
                                 composable("outdoorWorkout") {
@@ -113,10 +119,10 @@ class MainActivity : ComponentActivity() {
                                 composable("recipeListScreen") {
                                     RecipeListScreen(navController)
                                 }
-                                composable("RecipeDetailsScreen"){
+                                composable("RecipeDetailsScreen") {
                                     RecipeDetailsScreen(navController)
                                 }
-                                composable("RankingScreen"){
+                                composable("RankingScreen") {
                                     RankingScreen(navController)
                                 }
                                 composable("weight") {
@@ -127,7 +133,6 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
-
                         }
                     }
                 }
@@ -143,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 if (isGranted) {
                     ScheduleReminder.scheduleDailyReminder(this)
                 } else {
-                    // Permission denied, handle accordingly inform the user that notifications are disabled
+                    // Permission denied, handle accordingly
                 }
             }
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
