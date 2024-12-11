@@ -1,8 +1,10 @@
 package com.cmu.a75hard
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,9 +42,17 @@ class MainActivity : ComponentActivity() {
         // Initialize ThemePreferences
         themePreferences = ThemePreferences(this)
 
-        // Retrieve saved theme preference
+        // Check if Battery Saver is enabled
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val isBatterySaverEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            powerManager.isPowerSaveMode
+        } else {
+            false
+        }
+
+        // Retrieve saved theme preference, unless Battery Saver is enabled
         val isDarkThemeSaved = themePreferences.getThemePreference()
-        var isDarkTheme by mutableStateOf(isDarkThemeSaved) // Use mutableStateOf para reatividade
+        var isDarkTheme by mutableStateOf(isBatterySaverEnabled || isDarkThemeSaved)
 
         // Initialize dayDataDao with an instance of the Room database
         val database = MyDatabase.getDatabase(applicationContext)
@@ -86,8 +96,10 @@ class MainActivity : ComponentActivity() {
                                         navController = navController,
                                         isDarkTheme = isDarkTheme,
                                         onThemeChange = { newTheme ->
-                                            isDarkTheme = newTheme
-                                            themePreferences.saveThemePreference(newTheme) // Save theme preference
+                                            if (!isBatterySaverEnabled) {
+                                                isDarkTheme = newTheme
+                                                themePreferences.saveThemePreference(newTheme) // Save theme preference
+                                            }
                                         }
                                     )
                                 }
