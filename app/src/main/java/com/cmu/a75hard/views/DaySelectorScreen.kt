@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -26,24 +27,29 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
     var resetProgress by remember { mutableStateOf(false) }
-    var lastCompletedDay by remember { mutableStateOf(0) } // Tracks the last sequentially completed day
+    var lastCompletedDay by remember { mutableStateOf(0) }
+
+    val selectDayStr = stringResource(R.string.select_day)
+    val backStr = stringResource(R.string.back)
+    val progressResetStr = stringResource(R.string.progress_reset)
+    val progressResetMessageStr = stringResource(R.string.progress_reset_message)
+    val okStr = stringResource(R.string.ok)
 
     LaunchedEffect(Unit) {
         coroutineScope.launch {
             daysData.clear()
             daysData.addAll(dayDataDao.getAllDaysData())
 
-            // Verifies if there's a missed day (not sequentially completed)
             for (day in daysData) {
                 if (!isDayCompleted(day)) {
                     resetProgress = true
                     resetAllDays(dayDataDao)
                     daysData.clear()
                     daysData.addAll(dayDataDao.getAllDaysData())
-                    lastCompletedDay = 0 // Reset the progress
+                    lastCompletedDay = 0
                     break
                 }
-                lastCompletedDay = day.dayNumber // Updates the last sequentially completed day
+                lastCompletedDay = day.dayNumber
             }
         }
     }
@@ -51,12 +57,12 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Select Day") },
+                title = { Text(selectDayStr) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigate("dailyTasks") }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_back), // Certifique-se de ter um ícone de seta
-                            contentDescription = "Back"
+                            painter = painterResource(R.drawable.ic_back),
+                            contentDescription = backStr
                         )
                     }
                 }
@@ -73,7 +79,6 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 val dayData = daysData.find { it.dayNumber == dayNumber }
                 val isCompleted = dayData?.isCompleted == true
 
-                // Enables clicking on days up to the last completed + 1
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -97,29 +102,26 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
     }
 
-    // Dialog shown when progress is reset
     if (resetProgress) {
         AlertDialog(
             onDismissRequest = { resetProgress = false },
-            title = { Text("Progress Reset") },
-            text = { Text("You missed a day. Your progress has been reset to day 1.") },
+            title = { Text(progressResetStr) },
+            text = { Text(progressResetMessageStr) },
             confirmButton = {
                 Button(onClick = { resetProgress = false }) {
-                    Text("OK")
+                    Text(okStr)
                 }
             }
         )
     }
 }
 
-// Checks if all tasks for a day are completed
 fun isDayCompleted(dayData: DayData): Boolean {
     return dayData.indoorWorkout != null && dayData.outdoorWorkout != null &&
             dayData.diet && dayData.reading && dayData.waterIntake > 0.0 &&
             dayData.progressPictureUrl != null && dayData.noAlcohol
 }
 
-// Resets all day data in the database
 suspend fun resetAllDays(dayDataDao: DayDataDao) {
     dayDataDao.clearAllData()
 }

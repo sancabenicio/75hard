@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,7 @@ import com.google.accompanist.permissions.isGranted
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.launch
 
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
@@ -56,6 +58,16 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
         priority = Priority.PRIORITY_HIGH_ACCURACY
     }
 
+    val closeStr = stringResource(R.string.close)
+    val minStr = stringResource(R.string.min_label)
+    val kmStr = stringResource(R.string.km_label)
+    val paceStr = stringResource(R.string.pace_min_km_label)
+    val kcalStr = stringResource(R.string.kcal_label)
+    val stopStr = stringResource(R.string.stop_label)
+    val startStr = stringResource(R.string.start_label)
+    val preRunWarmupStr = stringResource(R.string.pre_run_warmup)
+    val preventInjuryStr = stringResource(R.string.prevent_injury)
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -64,8 +76,8 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = "Fechar",
-                            tint = MaterialTheme.colorScheme.onBackground // Ícone com cor do tema
+                            contentDescription = closeStr,
+                            tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 },
@@ -84,12 +96,12 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                 text = timerText,
                 fontSize = 48.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary // Cor do texto do tema
+                color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "MIN",
+                text = minStr,
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.secondary // Cor secundária para texto
+                color = MaterialTheme.colorScheme.secondary
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -106,12 +118,12 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                         text = String.format("%.2f", distance),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary // Cor do tema
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "KM",
+                        text = kmStr,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.secondary // Cor secundária
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -122,7 +134,7 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "RITMO (MIN/KM)",
+                        text = paceStr,
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -135,7 +147,7 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "KCAL",
+                        text = kcalStr,
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -163,10 +175,9 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                     onClick = {
                         isRunning = !isRunning
                         if (!isRunning) {
-                            // Treino parado, salvar dados
-                            // A lógica de salvamento será tratada no LaunchedEffect acima
+                            // Treino parado, salvar dados se necessário
                         } else {
-                            // Treino iniciado, limpar dados anteriores
+                            // Treino iniciado
                             path.clear()
                             distance = 0.0
                             pace = "00:00"
@@ -179,15 +190,15 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
                         .size(80.dp)
                         .align(Alignment.BottomCenter)
                         .background(
-                            MaterialTheme.colorScheme.primary, // Botão com cor primária do tema
+                            MaterialTheme.colorScheme.primary,
                             shape = CircleShape
                         )
                 ) {
                     Icon(
                         painter = painterResource(id = if (isRunning) R.drawable.ic_stop else R.drawable.ic_flag),
-                        contentDescription = if (isRunning) "Parar" else "Iniciar",
+                        contentDescription = if (isRunning) stopStr else startStr,
                         modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary // Ícone com cor do tema
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -195,28 +206,28 @@ fun OutdoorWorkoutScreen(navController: NavController, dayDataDao: DayDataDao) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface) // Fundo com cor do tema
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(16.dp)
                     .clickable { navController.navigate("warmUp") },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_exercise),
-                    contentDescription = "Aquecimento pré-corrida",
+                    contentDescription = preRunWarmupStr,
                     modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary // Ícone com cor do tema
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "Aquecimento pré-corrida",
+                        text = preRunWarmupStr,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary // Cor do texto
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Essencial para prevenir lesões",
+                        text = preventInjuryStr,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.secondary // Cor secundária do texto
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }

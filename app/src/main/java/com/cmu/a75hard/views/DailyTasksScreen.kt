@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,7 +65,6 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
     )
 
-
     LaunchedEffect(Unit) {
         if (!challengeProgressManager.isChallengeStarted()) {
             challengeProgressManager.resetProgress()
@@ -93,21 +93,74 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
 
     val dayNumber = challengeProgressManager.currentDay
 
+    // Obter todos os strings necessários dentro do composable
+    val dayString = stringResource(R.string.day)
+    val indoorWorkoutTitle = stringResource(R.string.indoor_workout)
+    val outdoorWorkoutTitle = stringResource(R.string.outdoor_workout)
+    val dietTitle = stringResource(R.string.diet)
+    val readingTitle = stringResource(R.string.reading)
+    val waterTitle = stringResource(R.string.water)
+    val progressPictureTitle = stringResource(R.string.progress_picture)
+    val noAlcoholTitle = stringResource(R.string.no_alcohol)
+
+    val indoorWorkoutDescription = stringResource(R.string.indoor_workout_description)
+    val outdoorWorkoutDescription = stringResource(R.string.outdoor_workout_description)
+    val dietDescription = stringResource(R.string.diet_description)
+    val readingDescription = stringResource(R.string.reading_description)
+    val waterDescription = stringResource(R.string.water_description)
+    val progressPictureDescription = stringResource(R.string.progress_picture_description)
+    val noAlcoholDescription = stringResource(R.string.no_alcohol_description)
+
+    val viewProgressPhotos = stringResource(R.string.view_progress_photos)
+    val selectDay = stringResource(R.string.select_day)
+    val chooseProgressPhotoOption = stringResource(R.string.choose_progress_photo_option)
+    val takeAPhoto = stringResource(R.string.take_a_photo)
+    val chooseFromGallery = stringResource(R.string.choose_from_gallery)
+    val challengeRestartedTitle = stringResource(R.string.challenge_restarted)
+    val challengeRestartedDescription = stringResource(R.string.challenge_restarted_description)
+    val understood = stringResource(R.string.understood)
+    val congratulations = stringResource(R.string.congratulations)
+    val challengeCompletedDescription = stringResource(R.string.challenge_completed_description)
+    val ok = stringResource(R.string.ok)
+    val restartChallenge = stringResource(R.string.restart_challenge)
+    val playString = stringResource(R.string.play)
+    val cameraString = stringResource(R.string.camera)
+    val taskIconDescriptionFormat = stringResource(R.string.task_icon_description)
+
+    // Função interna que usa as strings obtidas acima
+    fun updateTask(data: DayData, title: String, completed: Boolean): DayData {
+        return when (title) {
+            dietTitle -> data.copy(diet = completed)
+            readingTitle -> data.copy(reading = completed)
+            waterTitle -> data.copy(waterIntake = if (completed) 3.7 else 0.0)
+            noAlcoholTitle -> data.copy(noAlcohol = completed)
+            indoorWorkoutTitle -> data.copy(
+                indoorWorkout = if (completed) data.indoorWorkout
+                    ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null
+            )
+            outdoorWorkoutTitle -> data.copy(
+                outdoorWorkout = if (completed) data.outdoorWorkout
+                    ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null
+            )
+            else -> data
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Day $dayNumber") },
+                title = { Text(text = "$dayString $dayNumber") },
                 actions = {
                     IconButton(onClick = { navController.navigate("progressList") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_gallery),
-                            contentDescription = "View Progress Photos"
+                            contentDescription = viewProgressPhotos
                         )
                     }
                     IconButton(onClick = { navController.navigate("daySelector") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_calendar),
-                            contentDescription = "Calendar"
+                            contentDescription = selectDay
                         )
                     }
                 }
@@ -123,13 +176,50 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         ) {
             dayData?.let { data ->
                 val tasks = listOf(
-                    TaskData(R.drawable.ic_indoor_workout, "Indoor Workout", "45-minute workout", data.indoorWorkout != null),
-                    TaskData(R.drawable.ic_outdoor_workout, "Outdoor Workout", "45-minute workout", data.outdoorWorkout != null, showPlayButton = true),
-                    TaskData(R.drawable.ic_diet, "Diet", "Strict diet", data.diet),
-                    TaskData(R.drawable.ic_reading, "Reading", "Read 10 pages", data.reading),
-                    TaskData(R.drawable.ic_water, "Water", "Drink 3.7 liters of water", data.waterIntake >= 3.7),
-                    TaskData(R.drawable.ic_gallery, "Progress Picture", "Take a progress picture", data.progressPictureUrl != null, showCameraIcon = true),
-                    TaskData(R.drawable.ic_no_alcohol, "No Alcohol", "No alcohol or cheat meals", data.noAlcohol)
+                    TaskData(
+                        R.drawable.ic_indoor_workout,
+                        indoorWorkoutTitle,
+                        indoorWorkoutDescription,
+                        data.indoorWorkout != null
+                    ),
+                    TaskData(
+                        R.drawable.ic_outdoor_workout,
+                        outdoorWorkoutTitle,
+                        outdoorWorkoutDescription,
+                        data.outdoorWorkout != null,
+                        showPlayButton = true
+                    ),
+                    TaskData(
+                        R.drawable.ic_diet,
+                        dietTitle,
+                        dietDescription,
+                        data.diet
+                    ),
+                    TaskData(
+                        R.drawable.ic_reading,
+                        readingTitle,
+                        readingDescription,
+                        data.reading
+                    ),
+                    TaskData(
+                        R.drawable.ic_water,
+                        waterTitle,
+                        waterDescription,
+                        data.waterIntake >= 3.7
+                    ),
+                    TaskData(
+                        R.drawable.ic_gallery,
+                        progressPictureTitle,
+                        progressPictureDescription,
+                        data.progressPictureUrl != null,
+                        showCameraIcon = true
+                    ),
+                    TaskData(
+                        R.drawable.ic_no_alcohol,
+                        noAlcoholTitle,
+                        noAlcoholDescription,
+                        data.noAlcohol
+                    )
                 )
 
                 tasks.forEach { task ->
@@ -141,7 +231,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                         showPlayButton = task.showPlayButton,
                         showCameraIcon = task.showCameraIcon,
                         onPlayClick = {
-                            if (task.title == "Outdoor Workout") {
+                            if (task.title == outdoorWorkoutTitle) {
                                 navController.navigate("outdoorWorkout")
                             }
                         },
@@ -151,7 +241,10 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                                 dayData = updateTask(data, task.title, completed)
                                 dayData?.let { updatedData -> dayDataDao.insertDayData(updatedData) }
                             }
-                        }
+                        },
+                        playString = playString,
+                        cameraString = cameraString,
+                        taskIconDescriptionFormat = taskIconDescriptionFormat
                     )
                 }
             }
@@ -161,8 +254,8 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     if (showCameraDialog) {
         AlertDialog(
             onDismissRequest = { showCameraDialog = false },
-            title = { Text("Progress Picture") },
-            text = { Text("Choose an option to add your progress photo") },
+            title = { Text(progressPictureTitle) },
+            text = { Text(chooseProgressPhotoOption) },
             confirmButton = {
                 TextButton(onClick = {
                     showCameraDialog = false
@@ -170,7 +263,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                         currentPhotoUri = uri
                     }
                 }) {
-                    Text("Take a Photo")
+                    Text(takeAPhoto)
                 }
             },
             dismissButton = {
@@ -178,7 +271,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                     showCameraDialog = false
                     openGallery(galleryLauncher)
                 }) {
-                    Text("Choose from Gallery")
+                    Text(chooseFromGallery)
                 }
             }
         )
@@ -187,11 +280,11 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     if (challengeRestarted) {
         AlertDialog(
             onDismissRequest = { challengeRestarted = false },
-            title = { Text("Challenge Restarted") },
-            text = { Text("The challenge has been restarted because not all tasks were completed on one of the previous days.") },
+            title = { Text(challengeRestartedTitle) },
+            text = { Text(challengeRestartedDescription) },
             confirmButton = {
                 TextButton(onClick = { challengeRestarted = false }) {
-                    Text("Understood")
+                    Text(understood)
                 }
             }
         )
@@ -200,13 +293,13 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     if (challengeCompleted) {
         AlertDialog(
             onDismissRequest = { challengeCompleted = false },
-            title = { Text("Congratulations!") },
-            text = { Text("You have successfully completed the 75-day challenge! Great job on your commitment and dedication.") },
+            title = { Text(congratulations) },
+            text = { Text(challengeCompletedDescription) },
             confirmButton = {
                 TextButton(onClick = {
                     challengeCompleted = false
                 }) {
-                    Text("OK")
+                    Text(ok)
                 }
             },
             dismissButton = {
@@ -218,7 +311,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                         dayData = DayData(1)
                     }
                 }) {
-                    Text("Restart Challenge")
+                    Text(restartChallenge)
                 }
             }
         )
@@ -265,7 +358,10 @@ fun DailyTaskItem(
     showCameraIcon: Boolean = false,
     onPlayClick: () -> Unit = {},
     onCameraClick: () -> Unit = {},
-    onToggle: (Boolean) -> Unit
+    onToggle: (Boolean) -> Unit,
+    playString: String,
+    cameraString: String,
+    taskIconDescriptionFormat: String
 ) {
     Row(
         modifier = Modifier
@@ -275,7 +371,7 @@ fun DailyTaskItem(
     ) {
         Icon(
             painter = painterResource(id = iconId),
-            contentDescription = "$title Icon",
+            contentDescription = String.format(taskIconDescriptionFormat, title),
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -289,7 +385,7 @@ fun DailyTaskItem(
                 IconButton(onClick = onPlayClick) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_play_circle),
-                        contentDescription = "Play"
+                        contentDescription = playString
                     )
                 }
             }
@@ -297,7 +393,7 @@ fun DailyTaskItem(
                 IconButton(onClick = onCameraClick) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_camera),
-                        contentDescription = "Camera"
+                        contentDescription = cameraString
                     )
                 }
             }
@@ -308,18 +404,6 @@ fun DailyTaskItem(
                 )
             }
         }
-    }
-}
-
-private fun updateTask(data: DayData, title: String, completed: Boolean): DayData {
-    return when (title) {
-        "Diet" -> data.copy(diet = completed)
-        "Reading" -> data.copy(reading = completed)
-        "Water" -> data.copy(waterIntake = if (completed) 3.7 else 0.0)
-        "No Alcohol" -> data.copy(noAlcohol = completed)
-        "Indoor Workout" -> data.copy(indoorWorkout = if (completed) data.indoorWorkout ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null)
-        "Outdoor Workout" -> data.copy(outdoorWorkout = if (completed) data.outdoorWorkout ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null)
-        else -> data
     }
 }
 
@@ -354,7 +438,7 @@ private fun rememberCameraAndGalleryLaunchers(
 ): Pair<ActivityResultLauncher<Uri>, ActivityResultLauncher<String>> {
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
-            currentPhotoUri?.let { uri -> // Usa currentPhotoUri como parâmetro
+            currentPhotoUri?.let { uri ->
                 onImageCaptured(uri)
             }
         }
@@ -368,4 +452,3 @@ private fun rememberCameraAndGalleryLaunchers(
 
     return Pair(cameraLauncher, galleryLauncher)
 }
-

@@ -13,10 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
 import com.cmu.a75hard.components.SettingItem
@@ -25,7 +25,9 @@ import com.cmu.a75hard.components.SettingItemWithToggle
 import androidx.compose.runtime.*
 import android.content.Intent
 import android.net.Uri
-
+import androidx.compose.ui.res.stringResource
+import com.cmu.a75hard.MainActivity
+import com.cmu.a75hard.components.SettingItemWithDropdown_
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,17 +35,40 @@ import android.net.Uri
 fun AccountPage(
     navController: NavController,
     isDarkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit // Callback para alterar o estado do tema
+    onThemeChange: (Boolean) -> Unit
 ) {
     val supportPhoneNumber = "123456789"
-
-    // State to track logout dialog visibility
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val activity = (navController.context as? MainActivity)
+
+    val settingsTitle = stringResource(R.string.settings_title)
+    val profileLabel = stringResource(R.string.profile_label)
+    val notificationsLabel = stringResource(R.string.notifications_label)
+    val languageLabel = stringResource(R.string.language_label)
+    val feedbackLabel = stringResource(R.string.feedback_label)
+    val supportLabel = stringResource(R.string.support_label)
+    val themeLabel = stringResource(R.string.theme_label)
+    val logoutLabel = stringResource(R.string.logout_label)
+    val confirmLogoutStr = stringResource(R.string.confirm_logout)
+    val logoutQuestionStr = stringResource(R.string.logout_question)
+    val logoutButtonStr = stringResource(R.string.logout_button)
+    val cancelButtonStr = stringResource(R.string.cancel_button)
+    val onStr = stringResource(R.string.on)
+    val offStr = stringResource(R.string.off)
+    val englishStr = stringResource(R.string.english)
+    val portugueseStr = stringResource(R.string.portuguese)
+
+    // Obter o idioma atual da activity (pode ser "en" ou "pt")
+    val currentLang = activity?.languagePreferences?.getLanguagePreference() ?: "en"
+    // Manter o estado do idioma selecionado no dropdown
+    val selectedLanguage = remember {
+        mutableStateOf(if (currentLang == "pt") portugueseStr else englishStr)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Settings", fontWeight = FontWeight.Bold) }
+                title = { Text(text = settingsTitle, fontWeight = FontWeight.Bold) }
             )
         }
     ) { paddingValues ->
@@ -56,28 +81,33 @@ fun AccountPage(
         ) {
             SettingItem(
                 iconId = R.drawable.ic_profile,
-                label = "Profile",
+                label = profileLabel,
                 onClick = { navController.navigate("profileScreen") }
             )
             SettingItemWithDropdown(
                 iconId = R.drawable.ic_notifications,
-                label = "Notifications",
-                options = listOf("on", "off")
+                label = notificationsLabel,
+                options = listOf(onStr, offStr)
             )
-            SettingItemWithDropdown(
+            SettingItemWithDropdown_(
                 iconId = R.drawable.ic_language,
-                label = "Language",
-                options = listOf("English", "Portuguese")
+                label = languageLabel,
+                options = listOf(englishStr, portugueseStr),
+                selectedOption = selectedLanguage.value, // Passar o valor atual do estado
+                onOptionSelected = { option ->
+                    selectedLanguage.value = option
+                    activity?.updateLanguage(if (option == portugueseStr) "pt" else "en")
+                }
             )
             SettingItem(
                 iconId = R.drawable.ic_feedback,
-                label = "Feedback",
+                label = feedbackLabel,
                 onClick = { navController.navigate("feedbackScreen") }
             )
 
             SettingItem(
-                iconId = R.drawable.ic_support, // Substitua pelo ícone desejado
-                label = "Support",
+                iconId = R.drawable.ic_support,
+                label = supportLabel,
                 onClick = {
                     val intent = Intent(Intent.ACTION_DIAL).apply {
                         data = Uri.parse("tel:$supportPhoneNumber")
@@ -88,32 +118,31 @@ fun AccountPage(
 
             SettingItemWithToggle(
                 iconId = R.drawable.ic_theme,
-                label = "Theme",
+                label = themeLabel,
                 isChecked = isDarkTheme,
                 onToggleChange = { onThemeChange(it) }
             )
             SettingItem(
                 iconId = R.drawable.ic_logout,
-                label = "Logout",
+                label = logoutLabel,
                 isLogout = true,
-                onClick = { showLogoutDialog = true } // Show logout dialog on click
+                onClick = { showLogoutDialog = true }
             )
         }
 
-        // Logout confirmation dialog
         if (showLogoutDialog) {
             AlertDialog(
-                onDismissRequest = { showLogoutDialog = false }, // Dismiss when clicking outside
+                onDismissRequest = { showLogoutDialog = false },
                 title = {
                     Text(
-                        text = "Confirm Logout",
+                        text = confirmLogoutStr,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 text = {
                     Text(
-                        text = "Are you sure you want to logout?",
+                        text = logoutQuestionStr,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -123,12 +152,12 @@ fun AccountPage(
                         showLogoutDialog = false
                         navController.navigate("loginScreen")
                     }) {
-                        Text("Logout", color = MaterialTheme.colorScheme.primary)
+                        Text(logoutButtonStr, color = MaterialTheme.colorScheme.primary)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showLogoutDialog = false }) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.primary)
+                        Text(cancelButtonStr, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             )
@@ -142,15 +171,22 @@ fun AccountPage(
 fun FeedbackScreen(navController: NavController) {
     var feedbackText by remember { mutableStateOf("") }
 
+    val feedbackTitle = stringResource(R.string.feedback_title)
+    val backStr = stringResource(R.string.back)
+    val enterFeedbackHere = stringResource(R.string.enter_feedback_here)
+    val addFileStr = stringResource(R.string.add_file)
+    val sendStr = stringResource(R.string.send)
+    val sendIconCd = stringResource(R.string.send_icon_cd)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Feedback", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(feedbackTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = backStr)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -168,11 +204,11 @@ fun FeedbackScreen(navController: NavController) {
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Feedback Input Field
+                // Campo de Feedback
                 OutlinedTextField(
                     value = feedbackText,
                     onValueChange = { feedbackText = it },
-                    placeholder = { Text("Enter your feedback here...") },
+                    placeholder = { Text(enterFeedbackHere) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -189,7 +225,7 @@ fun FeedbackScreen(navController: NavController) {
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Add File Button
+                // Botão Add File
                 OutlinedButton(
                     onClick = { /* Handle file upload */ },
                     modifier = Modifier
@@ -198,22 +234,20 @@ fun FeedbackScreen(navController: NavController) {
                     shape = RoundedCornerShape(5.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             painter = painterResource(id = android.R.drawable.ic_input_add),
-                            contentDescription = "Add File",
+                            contentDescription = addFileStr,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Add File (Optional)")
+                        Text(addFileStr)
                     }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Send Button
+                // Botão Send
                 Button(
                     onClick = { /* Handle send feedback */ },
                     modifier = Modifier
@@ -222,14 +256,12 @@ fun FeedbackScreen(navController: NavController) {
                     shape = RoundedCornerShape(5.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Send", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(sendStr, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             painter = painterResource(id = R.drawable.ic_send),
-                            contentDescription = "Send Icon",
+                            contentDescription = sendIconCd,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onPrimary
                         )
@@ -250,15 +282,25 @@ fun ProfileScreen(navController: NavController) {
     var address by remember { mutableStateOf("Street Name") }
     var city by remember { mutableStateOf("Las Vegas") }
 
+    val profileTitle = stringResource(R.string.profile_title)
+    val backStr = stringResource(R.string.back)
+    val firstNameLabel = stringResource(R.string.first_name)
+    val lastNameLabel = stringResource(R.string.last_name)
+    val emailLabel = stringResource(R.string.email)
+    val addressLabel = stringResource(R.string.address)
+    val cityLabel = stringResource(R.string.city)
+    val saveStr = stringResource(R.string.save)
+    val saveIconCd = stringResource(R.string.save_icon_cd)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Profile", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(profileTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = backStr)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -284,8 +326,10 @@ fun ProfileScreen(navController: NavController) {
                     OutlinedTextField(
                         value = firstName,
                         onValueChange = { firstName = it },
-                        label = { Text("First Name") },
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        label = { Text(firstNameLabel) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                         shape = RoundedCornerShape(5.dp)
                     )
 
@@ -293,8 +337,10 @@ fun ProfileScreen(navController: NavController) {
                     OutlinedTextField(
                         value = lastName,
                         onValueChange = { lastName = it },
-                        label = { Text("Last Name") },
-                        modifier = Modifier.weight(1f).padding(start = 8.dp),
+                        label = { Text(lastNameLabel) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp),
                         shape = RoundedCornerShape(5.dp)
                     )
                 }
@@ -305,7 +351,7 @@ fun ProfileScreen(navController: NavController) {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email") },
+                    label = { Text(emailLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(5.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
@@ -317,48 +363,46 @@ fun ProfileScreen(navController: NavController) {
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },
-                    label = { Text("Address") },
+                    label = { Text(addressLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(5.dp)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-
                     // City Field
                     OutlinedTextField(
                         value = city,
                         onValueChange = { city = it },
-                        label = { Text("City") },
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        label = { Text(cityLabel) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                         shape = RoundedCornerShape(5.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Send Button
+                // Save Button
                 Button(
-                    onClick = { /* Handle send feedback */ },
+                    onClick = { /* Handle save */ },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(5.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Save", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(saveStr, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             painter = painterResource(id = R.drawable.ic_save),
-                            contentDescription = "Save Icon",
+                            contentDescription = saveIconCd,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onPrimary
                         )
@@ -368,6 +412,3 @@ fun ProfileScreen(navController: NavController) {
         }
     )
 }
-
-
-

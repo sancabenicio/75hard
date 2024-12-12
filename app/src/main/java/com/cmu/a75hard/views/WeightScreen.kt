@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,8 +19,12 @@ import kotlinx.coroutines.launch
 fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber: Int) {
     var showDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-    ) { paddingValues ->
+    val weightStr = stringResource(R.string.weight)
+    val recipesStr = stringResource(R.string.recipes)
+    val rankingStr = stringResource(R.string.ranking)
+    val addDataStr = stringResource(R.string.add_data)
+
+    Scaffold { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -30,13 +35,13 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Weight", fontSize = 24.sp)
+                Text(text = weightStr, fontSize = 24.sp)
                 Row {
                     IconButton(onClick = { navController.navigate("recipeListScreen") }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_diet), contentDescription = "Recipes")
+                        Icon(painter = painterResource(id = R.drawable.ic_diet), contentDescription = recipesStr)
                     }
                     IconButton(onClick = { navController.navigate("RankingScreen") }) {
-                        Icon(painter = painterResource(id = R.drawable.ic_trophy), contentDescription = "Ranking")
+                        Icon(painter = painterResource(id = R.drawable.ic_trophy), contentDescription = rankingStr)
                     }
                 }
             }
@@ -53,7 +58,7 @@ fun WeightScreen(navController: NavController, dayDataDao: DayDataDao, dayNumber
                 onClick = { showDialog = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Add Data")
+                Text(addDataStr)
             }
         }
 
@@ -70,15 +75,20 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
     var weight by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
 
+    val todaysWeightStr = stringResource(R.string.todays_weight)
+    val enterWeightStr = stringResource(R.string.enter_weight)
+    val saveStr = stringResource(R.string.save)
+    val cancelStr = stringResource(R.string.cancel)
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Today's Weight") },
+        title = { Text(todaysWeightStr) },
         text = {
             Column {
                 OutlinedTextField(
                     value = weight,
                     onValueChange = { weight = it },
-                    label = { Text("Enter Weight") },
+                    label = { Text(enterWeightStr) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
@@ -89,19 +99,19 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
                     val weightValue = weight.toFloatOrNull()
                     if (weightValue != null) {
                         coroutineScope.launch {
-                            // Atualizar o peso no banco de dados
+                            // Atualizar o peso na base de dados
                             dayDataDao.updateWeightForDay(dayNumber, weightValue)
                         }
                     }
                 }
                 onDismiss()
             }) {
-                Text("Save")
+                Text(saveStr)
             }
         },
         dismissButton = {
             Button(onClick = onDismiss) {
-                Text("Cancel")
+                Text(cancelStr)
             }
         }
     )
@@ -112,19 +122,23 @@ fun WeightInputDialog(dayDataDao: DayDataDao, dayNumber: Int, onDismiss: () -> U
 fun WeightHistoryChart(dayDataDao: DayDataDao, dayNumber: Int) {
     val weight = remember { mutableStateOf<Float?>(null) }
 
+    val weightForDayStr = stringResource(R.string.weight_for_day)
+    val noWeightDataForDayStr = stringResource(R.string.no_weight_data_for_day)
+
     // Recuperar peso do banco de dados
     LaunchedEffect(dayNumber) {
         weight.value = dayDataDao.getWeightForDay(dayNumber)
     }
 
-    Card(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+    Card(modifier = Modifier
+        .fillMaxWidth()
+        .height(200.dp)) {
         Text(
             text = if (weight.value != null) {
-                "Weight for Day $dayNumber: ${weight.value} kg"
+                String.format(weightForDayStr, dayNumber, weight.value)
             } else {
-                "No weight data for Day $dayNumber"
+                String.format(noWeightDataForDayStr, dayNumber)
             }
         )
     }
 }
-

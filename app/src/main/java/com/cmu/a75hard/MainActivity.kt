@@ -23,24 +23,39 @@ import com.cmu.a75hard.model.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.ui.theme._75HardTheme
+import com.cmu.a75hard.utils.LanguagePreferences
+import com.cmu.a75hard.utils.LocaleManager
 import com.cmu.a75hard.utils.ThemePreferences
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
 
 class MainActivity : ComponentActivity() {
-
     private lateinit var dayDataDao: DayDataDao
     private lateinit var userDao: UserDao
-    private lateinit var themePreferences: ThemePreferences // Instância de ThemePreferences
+    private lateinit var themePreferences: ThemePreferences
+    lateinit var languagePreferences: LanguagePreferences
+    private var currentLanguage by mutableStateOf("en")
+
+    override fun attachBaseContext(newBase: Context) {
+        // Antes do onCreate ser chamado, ajustamos o contexto base com o idioma salvo
+        val tempPrefs = LanguagePreferences(newBase)
+        val lang = tempPrefs.getLanguagePreference()
+        val context = LocaleManager.updateBaseContextLocale(newBase, lang)
+        super.attachBaseContext(context)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Inicializações das preferências
+        themePreferences = ThemePreferences(this)
+        languagePreferences = LanguagePreferences(this)
+
+        currentLanguage = languagePreferences.getLanguagePreference()
+        // Não é necessário chamar setLocale aqui, pois já é feito no attachBaseContext
+
         // Enable edge-to-edge mode
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        // Initialize ThemePreferences
-        themePreferences = ThemePreferences(this)
 
         // Check if Battery Saver is enabled
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -54,7 +69,7 @@ class MainActivity : ComponentActivity() {
         val isDarkThemeSaved = themePreferences.getThemePreference()
         var isDarkTheme by mutableStateOf(isBatterySaverEnabled || isDarkThemeSaved)
 
-        // Initialize dayDataDao with an instance of the Room database
+        // Initialize dayDataDao and userDao
         val database = MyDatabase.getDatabase(applicationContext)
         dayDataDao = database.dayDataDao()
         userDao = database.userDao()
@@ -98,7 +113,7 @@ class MainActivity : ComponentActivity() {
                                         onThemeChange = { newTheme ->
                                             if (!isBatterySaverEnabled) {
                                                 isDarkTheme = newTheme
-                                                themePreferences.saveThemePreference(newTheme) // Save theme preference
+                                                themePreferences.saveThemePreference(newTheme)
                                             }
                                         }
                                     )
@@ -152,6 +167,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun updateLanguage(languageCode: String) {
+        // Salva a preferência e recria a activity.
+        languagePreferences.saveLanguagePreference(languageCode)
+        recreate()
+    }
+
     private fun requestNotificationPermissionAndScheduleReminder() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val requestPermissionLauncher = registerForActivityResult(
@@ -160,7 +181,7 @@ class MainActivity : ComponentActivity() {
                 if (isGranted) {
                     ScheduleReminder.scheduleDailyReminder(this)
                 } else {
-                    // Permission denied, handle accordingly
+                    // Permission denied
                 }
             }
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

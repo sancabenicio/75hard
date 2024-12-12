@@ -58,7 +58,12 @@ fun SettingItem(iconId: Int, label: String, isLogout: Boolean = false, onClick: 
 
 
 @Composable
-fun SettingItemWithDropdown(iconId: Int, label: String, options: List<String>) {
+fun SettingItemWithDropdown(
+    iconId: Int,
+    label: String,
+    options: List<String>,
+    onOptionSelected: (String) -> Unit = {}
+) {
     var expanded by remember { mutableStateOf(false) }
     var selectedOption by remember { mutableStateOf(options.first()) }
 
@@ -74,10 +79,7 @@ fun SettingItemWithDropdown(iconId: Int, label: String, options: List<String>) {
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Ícone e label à esquerda
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painter = painterResource(id = iconId),
                     contentDescription = "$label Icon",
@@ -92,38 +94,31 @@ fun SettingItemWithDropdown(iconId: Int, label: String, options: List<String>) {
                 )
             }
 
-            // Trigger para o Dropdown
             Box(
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier
-                    .padding(end = 8.dp) // Espaço da borda direita
+                    .padding(end = 8.dp)
                     .clickable { expanded = !expanded }
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = selectedOption,
                         color = Color.Blue,
                         fontSize = 14.sp
                     )
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_arrow_drop_down), // Substitua pelo ícone de seta
+                        painter = painterResource(id = R.drawable.ic_arrow_drop_down),
                         contentDescription = "Dropdown Arrow",
                         tint = Color.Blue,
                         modifier = Modifier.padding(start = 4.dp)
                     )
                 }
 
-                // Menu dropdown alinhado diretamente abaixo do texto
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
                     modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-                    offset = androidx.compose.ui.unit.DpOffset(
-                        x = (-50).dp, // Ajuste horizontal
-                        y = 10.dp // Ajuste vertical para ficar abaixo do texto
-                    )
+                    offset = androidx.compose.ui.unit.DpOffset(x = (-50).dp, y = 10.dp)
                 ) {
                     options.forEach { option ->
                         DropdownMenuItem(
@@ -131,6 +126,85 @@ fun SettingItemWithDropdown(iconId: Int, label: String, options: List<String>) {
                             onClick = {
                                 selectedOption = option
                                 expanded = false
+                                onOptionSelected(option)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingItemWithDropdown_(
+    iconId: Int,
+    label: String,
+    options: List<String>,
+    selectedOption: String, // Agora recebemos o valor atual da opção selecionada
+    onOptionSelected: (String) -> Unit = {}
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .background(settingsButtonColor, shape = MaterialTheme.shapes.extraSmall)
+            .padding(vertical = 17.dp, horizontal = 16.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(id = iconId),
+                    contentDescription = "$label Icon",
+                    tint = Color.Black
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = label,
+                    color = Color.Black,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Box(
+                contentAlignment = Alignment.CenterEnd,
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clickable { expanded = !expanded }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = selectedOption, // Usa o valor fornecido pelo pai
+                        color = Color.Blue,
+                        fontSize = 14.sp
+                    )
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_drop_down),
+                        contentDescription = "Dropdown Arrow",
+                        tint = Color.Blue,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+                    offset = androidx.compose.ui.unit.DpOffset(x = (-50).dp, y = 10.dp)
+                ) {
+                    options.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(text = option) },
+                            onClick = {
+                                expanded = false
+                                onOptionSelected(option) // Notifica o pai para atualizar o estado
                             }
                         )
                     }

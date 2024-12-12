@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -25,6 +26,11 @@ import kotlinx.coroutines.launch
 fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
     val scope = rememberCoroutineScope()
     var progressImages by remember { mutableStateOf<List<DayDataDao.ProgressImage>>(emptyList()) }
+
+    val backStr = stringResource(R.string.back)
+    val yourProgressStr = stringResource(R.string.your_progress)
+    val progressPictureForDayStr = stringResource(R.string.progress_picture_for_day)
+    val dayFormatStr = stringResource(R.string.day_format)
 
     // Carrega os dados de URLs de progresso da BD
     LaunchedEffect(Unit) {
@@ -47,11 +53,11 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
             IconButton(onClick = { navController.popBackStack() }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Back"
+                    contentDescription = backStr
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Your Progress", style = MaterialTheme.typography.titleLarge)
+            Text(text = yourProgressStr, style = MaterialTheme.typography.titleLarge)
         }
 
         LazyVerticalGrid(
@@ -63,15 +69,15 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
             items(progressImages) { progressImage ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AsyncImage(
-                        model = progressImage.progressPictureUrl, // URL da imagem
-                        contentDescription = "Progress picture for Day ${progressImage.dayNumber}",
+                        model = progressImage.progressPictureUrl,
+                        contentDescription = String.format(progressPictureForDayStr, progressImage.dayNumber),
                         placeholder = painterResource(R.drawable.ic_gallery),
                         error = painterResource(R.drawable.ic_gallery),
                         modifier = Modifier.size(100.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Day ${progressImage.dayNumber}", // Dia associado à foto
+                        text = String.format(dayFormatStr, progressImage.dayNumber),
                         fontSize = 16.sp,
                         color = Color.Black
                     )
