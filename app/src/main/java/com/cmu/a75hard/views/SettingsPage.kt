@@ -26,9 +26,13 @@ import com.cmu.a75hard.components.SettingItemWithToggle
 import androidx.compose.runtime.*
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.components.SettingItemWithDropdown_
+import com.cmu.a75hard.model.user.User
+import com.cmu.a75hard.model.user.UserDao
+import kotlinx.coroutines.launch
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -285,12 +289,32 @@ fun FeedbackScreen(navController: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(navController: NavController) {
-    var firstName by remember { mutableStateOf("John") }
-    var lastName by remember { mutableStateOf("Doe") }
-    var email by remember { mutableStateOf("johndoe@gmail.com") }
-    var address by remember { mutableStateOf("Street Name") }
-    var city by remember { mutableStateOf("Las Vegas") }
+fun ProfileScreen(navController: NavController, userDao: UserDao) {
+    val context = navController.context
+    val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+    val userId = sharedPref.getInt("userId", -1) // Obtém o userId das SharedPreferences
+
+    // Estados para os dados do utilizador
+    var firstName by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope() // Adicionar um CoroutineScope
+
+    // Carregar os dados do utilizador
+    LaunchedEffect(userId) {
+        if (userId != -1) {
+            val user = userDao.getUserById(userId)
+            user?.let {
+                firstName = it.firstName
+                lastName = it.lastName
+                email = it.email
+                address = it.address
+                city = it.city
+            }
+        }
+    }
 
     val profileTitle = stringResource(R.string.profile_title)
     val backStr = stringResource(R.string.back)
@@ -301,6 +325,7 @@ fun ProfileScreen(navController: NavController) {
     val cityLabel = stringResource(R.string.city)
     val saveStr = stringResource(R.string.save)
     val saveIconCd = stringResource(R.string.save_icon_cd)
+    val successMessage = stringResource(R.string.profile_updated_successfully)
 
     Scaffold(
         topBar = {
@@ -400,7 +425,27 @@ fun ProfileScreen(navController: NavController) {
 
                 // Save Button
                 Button(
-                    onClick = { /* Handle save */ },
+                    onClick = {
+                        coroutineScope.launch {
+                            // Atualizar os dados do utilizador no banco de dados
+                            if (userId != -1) {
+                                val updatedUser = User(
+                                    userId = userId,
+                                    firstName = firstName,
+                                    lastName = lastName,
+                                    email = email,
+                                    address = address,
+                                    city = city,
+                                    height = 0, // Ajuste se necessário
+                                    password = "" // Omitir senha ou mantê-la inalterada
+                                )
+                                userDao.update(updatedUser)
+
+                                // Exibir o Toast informativo
+                                Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
@@ -422,3 +467,6 @@ fun ProfileScreen(navController: NavController) {
         }
     )
 }
+
+
+

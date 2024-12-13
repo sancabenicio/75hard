@@ -135,4 +135,5 @@
     <string name="weight_for_day">Peso do Dia %1$d: %2$.2f kg</string>
     <string name="no_weight_data_for_day">Sem dados de peso para o Dia %1$d</string>
     <string name="todays_weight">Peso Atual</string>
+    <string name="profile_updated_successfully">Perfil atualizado com sucesso</string>
 </resources>

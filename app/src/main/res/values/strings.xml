@@ -135,4 +135,5 @@
     <string name="enter_weight">Enter Weight</string>
     <string name="weight_for_day">Weight for Day %1$d: %2$.2f kg</string>
     <string name="no_weight_data_for_day">No weight data for Day %1$d</string>
+    <string name="profile_updated_successfully">Profile updated successfully</string>
 </resources>

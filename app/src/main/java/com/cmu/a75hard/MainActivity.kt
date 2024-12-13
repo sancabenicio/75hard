@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                                     FeedbackScreen(navController)
                                 }
                                 composable("profileScreen") {
-                                    ProfileScreen(navController)
+                                    ProfileScreen(navController, userDao)
                                 }
                                 composable("recipeListScreen") {
                                     RecipeListScreen(navController)
