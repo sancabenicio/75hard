@@ -1,6 +1,6 @@
 package com.cmu.a75hard.views
 
-import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.DayData.DayDataDao
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*

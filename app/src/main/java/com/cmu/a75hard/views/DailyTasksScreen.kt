@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
 import com.cmu.a75hard.components.ChallengeProgressManager
-import com.cmu.a75hard.model.DayData
-import com.cmu.a75hard.model.DayDataDao
-import com.cmu.a75hard.model.WorkoutData
+import com.cmu.a75hard.model.DayData.DayData
+import com.cmu.a75hard.model.DayData.DayDataDao
+import com.cmu.a75hard.model.DayData.WorkoutData
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.core.content.FileProvider
@@ -34,6 +34,15 @@ import java.util.concurrent.TimeUnit
 fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+    val userId = sharedPref.getInt("userId", -1) // Recupera o userId armazenado, -1 indica erro
+
+    if (userId == -1) {
+        // Caso userId não esteja disponível, redireciona para a tela de login
+        navController.navigate("loginScreen")
+        return
+    }
+
     val challengeProgressManager = remember { ChallengeProgressManager(context) }
 
     var dayData by remember { mutableStateOf<DayData?>(null) }
@@ -73,7 +82,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         val daysSinceStart = calculateDaysSinceStart(challengeProgressManager.startDate)
         val expectedDayNumber = daysSinceStart.toInt() + 1
 
-        val allTasksCompleted = checkAllTasksCompleted(dayDataDao, expectedDayNumber)
+        val allTasksCompleted = checkAllTasksCompleted(dayDataDao, userId, expectedDayNumber)
 
         if (allTasksCompleted) {
             challengeProgressManager.currentDay = expectedDayNumber
@@ -88,7 +97,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
 
         val dayNumber = challengeProgressManager.currentDay
-        dayData = dayDataDao.getDayData(dayNumber) ?: DayData(dayNumber)
+        dayData = dayDataDao.getDayData(dayNumber) ?: DayData(dayNumber = dayNumber, userId = userId)
     }
 
     val dayNumber = challengeProgressManager.currentDay
@@ -308,7 +317,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                     challengeProgressManager.resetProgress()
                     scope.launch {
                         dayDataDao.clearAllData()
-                        dayData = DayData(1)
+                        dayData = DayData(dayNumber = 1, userId = userId)
                     }
                 }) {
                     Text(restartChallenge)
@@ -317,6 +326,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         )
     }
 }
+
 
 fun openCamera(context: Context, cameraLauncher: ActivityResultLauncher<Uri>, onUriCreated: (Uri) -> Unit) {
     val photoFile = createImageFile(context)
@@ -413,9 +423,9 @@ private fun calculateDaysSinceStart(startDateMillis: Long): Long {
     return TimeUnit.MILLISECONDS.toDays(difference)
 }
 
-private suspend fun checkAllTasksCompleted(dayDataDao: DayDataDao, expectedDayNumber: Int): Boolean {
+private suspend fun checkAllTasksCompleted(dayDataDao: DayDataDao, userId: Int, expectedDayNumber: Int): Boolean {
     for (day in 1 until expectedDayNumber) {
-        val dayData = dayDataDao.getDayData(day)
+        val dayData = dayDataDao.getDayDataForUser(day, userId) // Certifique-se de ter uma função adequada no DAO
         val allTasksCompleted = dayData?.let {
             it.diet && it.reading && it.waterIntake >= 3.7 &&
                     it.progressPictureUrl != null && it.noAlcohol &&

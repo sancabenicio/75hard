@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.cmu.a75hard.R
-import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.DayData.DayDataDao
 import kotlinx.coroutines.launch
 
 @Composable

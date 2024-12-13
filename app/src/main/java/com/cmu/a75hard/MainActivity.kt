@@ -19,7 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
-import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.ui.theme._75HardTheme
@@ -37,7 +37,6 @@ class MainActivity : ComponentActivity() {
     private var currentLanguage by mutableStateOf("en")
 
     override fun attachBaseContext(newBase: Context) {
-        // Antes do onCreate ser chamado, ajustamos o contexto base com o idioma salvo
         val tempPrefs = LanguagePreferences(newBase)
         val lang = tempPrefs.getLanguagePreference()
         val context = LocaleManager.updateBaseContextLocale(newBase, lang)
@@ -52,7 +51,6 @@ class MainActivity : ComponentActivity() {
         languagePreferences = LanguagePreferences(this)
 
         currentLanguage = languagePreferences.getLanguagePreference()
-        // Não é necessário chamar setLocale aqui, pois já é feito no attachBaseContext
 
         // Enable edge-to-edge mode
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -77,6 +75,11 @@ class MainActivity : ComponentActivity() {
         // Request notification permission and schedule daily reminders
         requestNotificationPermissionAndScheduleReminder()
 
+        // Verifica se existe um `userId` salvo
+        val sharedPref = getSharedPreferences("user_session", Context.MODE_PRIVATE)
+        val userId = sharedPref.getInt("userId", -1)
+        val startDestination = if (userId != -1) "dailyTasks" else "loginScreen"
+
         setContent {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
@@ -98,7 +101,7 @@ class MainActivity : ComponentActivity() {
                         Column(modifier = Modifier.padding(paddingValues)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = "loginScreen"
+                                startDestination = startDestination // Definir destino inicial baseado no userId
                             ) {
                                 composable("dailyTasks") {
                                     DailyTasksScreen(navController, dayDataDao)
@@ -168,7 +171,6 @@ class MainActivity : ComponentActivity() {
     }
 
     fun updateLanguage(languageCode: String) {
-        // Salva a preferência e recria a activity.
         languagePreferences.saveLanguagePreference(languageCode)
         recreate()
     }
@@ -180,8 +182,6 @@ class MainActivity : ComponentActivity() {
             ) { isGranted: Boolean ->
                 if (isGranted) {
                     ScheduleReminder.scheduleDailyReminder(this)
-                } else {
-                    // Permission denied
                 }
             }
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

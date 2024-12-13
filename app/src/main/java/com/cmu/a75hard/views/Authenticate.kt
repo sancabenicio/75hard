@@ -1,5 +1,6 @@
 package com.cmu.a75hard.views
 
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -141,6 +142,11 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
                             val result = BCrypt.verifyer().verify(password.value.toCharArray(), user.password)
 
                             if (result.verified) {
+                                // Salve o userId no SharedPreferences
+                                val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+                                sharedPref.edit().putInt("userId", user.userId).apply()
+
+                                // Navegue para a próxima tela
                                 navController.navigate("dailyTasks")
                             } else {
                                 errorMessage.value = invalidCredentialsStr
@@ -199,7 +205,6 @@ fun LoginScreen(navController: NavController, userDao: UserDao) {
         }
     }
 }
-
 
 @Composable
 fun SignUpScreen(navController: NavController, userDao: UserDao) {
@@ -366,7 +371,12 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                                     password = hashedPassword
                                 )
 
-                                userDao.insert(newUser)
+                                val userId = userDao.insert(newUser).toInt()
+
+                                // Salve o userId no SharedPreferences
+                                val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+                                sharedPref.edit().putInt("userId", userId).apply()
+
                                 navController.navigate("dailyTasks")
                             }
                         }

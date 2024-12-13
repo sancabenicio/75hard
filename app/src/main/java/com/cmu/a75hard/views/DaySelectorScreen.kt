@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,8 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
-import com.cmu.a75hard.model.DayData
-import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.DayData.DayData
+import com.cmu.a75hard.model.DayData.DayDataDao
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

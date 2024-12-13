@@ -1,6 +1,7 @@
 package com.cmu.a75hard.views
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -150,7 +151,15 @@ fun AccountPage(
                 confirmButton = {
                     TextButton(onClick = {
                         showLogoutDialog = false
-                        navController.navigate("loginScreen")
+
+                        // Limpar o userId das SharedPreferences
+                        val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+                        sharedPref.edit().remove("userId").apply()
+
+                        // Navegar para a tela de login
+                        navController.navigate("loginScreen") {
+                            popUpTo("loginScreen") { inclusive = true }
+                        }
                     }) {
                         Text(logoutButtonStr, color = MaterialTheme.colorScheme.primary)
                     }
@@ -164,6 +173,7 @@ fun AccountPage(
         }
     }
 }
+
 
 
 @OptIn(ExperimentalMaterial3Api::class)

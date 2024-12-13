@@ -24,12 +24,11 @@ import com.cmu.a75hard.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.platform.LocalContext
-import com.cmu.a75hard.model.DayDataDao
+import com.cmu.a75hard.model.DayData.DayDataDao
 import com.google.accompanist.permissions.isGranted
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import kotlinx.coroutines.launch
 
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
