@@ -138,4 +138,6 @@
     <string name="profile_updated_successfully">Perfil atualizado com sucesso</string>
     <string name="ingredients">Ingredientes</string>
     <string name="preparation_method">Método de Preparação</string>
+    <string name="invalid_email">Formato de e-mail inválido.</string>
+    <string name="invalid_height">Altura inválida.</string>
 </resources>

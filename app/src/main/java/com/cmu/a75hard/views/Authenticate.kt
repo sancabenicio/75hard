@@ -211,12 +211,11 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
 
     // Obtenção das strings necessárias
     val fillAllFieldsStr = stringResource(R.string.fill_all_fields)
+    val emailInvalidStr = stringResource(R.string.invalid_email)
+    val heightInvalidStr = stringResource(R.string.invalid_height) // Nova string para altura inválida
     val emailAlreadyRegisteredStr = stringResource(R.string.email_already_registered)
     val registerStr = stringResource(R.string.register)
     val signInStr = stringResource(R.string.login)
-
-    // As restantes strings para os labels podem continuar a ser chamadas diretamente nas labels
-    // já que estas estão dentro de contextos @Composable.
 
     val firstName = remember { mutableStateOf("") }
     val lastName = remember { mutableStateOf("") }
@@ -229,6 +228,17 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
     val errorMessage = remember { mutableStateOf("") }
 
     val coroutineScope = rememberCoroutineScope()
+
+    // Função para validar o e-mail
+    fun isEmailValid(email: String): Boolean {
+        return android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
+    }
+
+    // Função para validar a altura
+    fun isHeightValid(height: String): Boolean {
+        val heightValue = height.toIntOrNull()
+        return heightValue != null && heightValue in 50..300
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -353,6 +363,10 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
                             city.value.isEmpty() || password.value.isEmpty()
                         ) {
                             errorMessage.value = fillAllFieldsStr
+                        } else if (!isEmailValid(email.value)) {
+                            errorMessage.value = emailInvalidStr // Erro para email inválido
+                        } else if (!isHeightValid(height.value)) {
+                            errorMessage.value = heightInvalidStr // Erro para altura inválida
                         } else {
                             val existingUser = userDao.getUserByEmail(email.value)
 
@@ -402,3 +416,6 @@ fun SignUpScreen(navController: NavController, userDao: UserDao) {
         }
     }
 }
+
+
+

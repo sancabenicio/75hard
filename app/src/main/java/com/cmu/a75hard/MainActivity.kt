@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
             if (::dayDataDao.isInitialized) {
                 val navController = rememberNavController()
 
+                val selectedCategory = remember { mutableStateOf("Beef") } //caterogia de receita
+
                 _75HardTheme(darkTheme = isDarkTheme) {
                     Scaffold(
                         bottomBar = {
@@ -147,7 +149,7 @@ class MainActivity : ComponentActivity() {
                                     ProfileScreen(navController, userDao)
                                 }
                                 composable("recipeListScreen") {
-                                    RecipeListScreen(navController)
+                                    RecipeListScreen(navController, selectedCategory)
                                 }
                                 // Adicionar parâmetro mealId na rota
                                 composable("RecipeDetailsScreen/{mealId}") { backStackEntry ->

@@ -173,11 +173,13 @@ fun Section(title: String, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeListScreen(navController: NavController) {
+fun RecipeListScreen(
+    navController: NavController,
+    selectedCategory: MutableState<String>
+) {
     val apiService = ApiService.create()
     val recipes = remember { mutableStateOf<List<Meal>>(emptyList()) }
     val categories = remember { mutableStateOf<List<Category>>(emptyList()) }
-    val selectedCategory = remember { mutableStateOf("Beef") }
     val showDialog = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -193,7 +195,7 @@ fun RecipeListScreen(navController: NavController) {
         }
     }
 
-    // Fetch recipes
+    // Fetch recipes based on selectedCategory
     LaunchedEffect(selectedCategory.value) {
         scope.launch {
             try {
@@ -242,14 +244,9 @@ fun RecipeListScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 16.dp), // Padding lateral
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Adicionando o Spacer antes do primeiro cartão
-                item {
-                    Spacer(modifier = Modifier.height(10.dp)) // Espaço inicial
-                }
-
                 items(recipes.value) { recipe ->
                     RecipeCard(navController, recipe)
                 }
