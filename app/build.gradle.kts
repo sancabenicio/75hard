@@ -1,7 +1,8 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("kotlin-kapt") // Plugin para o KAPT (Kotlin Annotation Processing Tool)
+    id("kotlin-kapt")
+    alias(libs.plugins.google.gms.google.services) // Plugin para o KAPT (Kotlin Annotation Processing Tool)
 }
 
 android {
@@ -71,6 +72,7 @@ dependencies {
     implementation(libs.androidx.room.common)
     implementation(libs.androidx.foundation.layout.android)
     implementation(libs.androidx.foundation.android)
+    implementation(libs.firebase.auth)
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
