@@ -70,6 +70,7 @@ dependencies {
     implementation ("androidx.compose.material:material-icons-extended:1.5.0")
     implementation(libs.androidx.room.common)
     implementation(libs.androidx.foundation.layout.android)
+    implementation(libs.androidx.foundation.android)
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
@@ -128,5 +129,13 @@ dependencies {
     implementation("androidx.compose.ui:ui:1.5.0")
     implementation("androidx.compose.foundation:foundation:1.5.0")
     implementation("androidx.navigation:navigation-compose:2.6.0")
+    implementation("androidx.compose.material3:material3:1.0.1")
+    implementation("androidx.compose.material:material:1.4.3")
+
+
+    // Retrofit (TheMealDB)
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    
 
 }

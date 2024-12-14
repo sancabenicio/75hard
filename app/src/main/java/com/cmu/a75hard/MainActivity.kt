@@ -149,8 +149,12 @@ class MainActivity : ComponentActivity() {
                                 composable("recipeListScreen") {
                                     RecipeListScreen(navController)
                                 }
-                                composable("RecipeDetailsScreen") {
-                                    RecipeDetailsScreen(navController)
+                                // Adicionar parâmetro mealId na rota
+                                composable("RecipeDetailsScreen/{mealId}") { backStackEntry ->
+                                    val mealId = backStackEntry.arguments?.getString("mealId")
+                                    if (mealId != null) {
+                                        RecipeDetailsScreen(navController, mealId)
+                                    }
                                 }
                                 composable("RankingScreen") {
                                     RankingScreen(navController)
