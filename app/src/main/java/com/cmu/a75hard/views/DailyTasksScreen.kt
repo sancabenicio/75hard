@@ -154,15 +154,34 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             noAlcoholTitle -> data.copy(noAlcohol = completed)
             indoorWorkoutTitle -> data.copy(
                 indoorWorkout = if (completed) data.indoorWorkout
-                    ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null
+                    ?: WorkoutData(
+                        duration = "45 min",
+                        maxSpeed = 0.0,
+                        pace = "0:00",
+                        caloriesBurned = 0,
+                        distance = 0.0,
+                        averageHeartRate = 0,
+                        maxAcceleration = 0.0,
+                        steps = 0
+                    ) else null
             )
             outdoorWorkoutTitle -> data.copy(
                 outdoorWorkout = if (completed) data.outdoorWorkout
-                    ?: WorkoutData("45 min", 0.0, "0:00", 0, 0.0) else null
+                    ?: WorkoutData(
+                        duration = "45 min",
+                        maxSpeed = 0.0,
+                        pace = "0:00",
+                        caloriesBurned = 0,
+                        distance = 0.0,
+                        averageHeartRate = 0,
+                        maxAcceleration = 0.0,
+                        steps = 0
+                    ) else null
             )
             else -> data
         }
     }
+
 
     Scaffold(
         topBar = {

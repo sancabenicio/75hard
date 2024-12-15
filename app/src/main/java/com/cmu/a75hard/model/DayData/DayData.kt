@@ -32,9 +32,13 @@ data class DayData(
 )
 
 data class WorkoutData(
-    val duration: String,
-    val maxSpeed: Double,
-    val pace: String,
-    val caloriesBurned: Int,
-    val distance: Double
+    val duration: String,         // Duração do treino (exemplo: "00:45:30")
+    val maxSpeed: Double,         // Velocidade máxima registrada (em m/s ou km/h)
+    val pace: String,             // Ritmo médio (exemplo: "05:30 min/km")
+    val caloriesBurned: Int,      // Calorias queimadas
+    val distance: Double,         // Distância percorrida (em KM)
+    val averageHeartRate: Int,    // Frequência cardíaca média (em BPM)
+    val maxAcceleration: Double,  // Aceleração máxima registrada (em m/s²)
+    val steps: Int                // Número de passos registrados
 )
+
