@@ -14,6 +14,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,6 +28,7 @@ import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.utils.LanguagePreferences
 import com.cmu.a75hard.utils.LocaleManager
 import com.cmu.a75hard.utils.ThemePreferences
+import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
 
@@ -81,93 +84,98 @@ class MainActivity : ComponentActivity() {
         val startDestination = if (userId != -1) "dailyTasks" else "loginScreen"
 
         setContent {
-            if (::dayDataDao.isInitialized) {
-                val navController = rememberNavController()
+            // Cria o AuthViewModel usando uma fábrica personalizada
+            val authViewModel = provideAuthViewModel(userDao)
+            val navController = rememberNavController()
 
-                val selectedCategory = remember { mutableStateOf("Beef") } //caterogia de receita
+            // Determina a tela inicial com base no estado de autenticação
+            val startDestination = if (authViewModel.isUserLoggedIn(applicationContext)) {
+                "dailyTasks"
+            } else {
+                "loginScreen"
+            }
 
-                _75HardTheme(darkTheme = isDarkTheme) {
-                    Scaffold(
-                        bottomBar = {
-                            val currentRoute by navController.currentBackStackEntryAsState()
-                            val currentDestination = currentRoute?.destination?.route
+            _75HardTheme(darkTheme = isDarkTheme) {
+                Scaffold(
+                    bottomBar = {
+                        val currentRoute by navController.currentBackStackEntryAsState()
+                        val currentDestination = currentRoute?.destination?.route
 
-                            if (currentDestination in listOf("accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight")) {
-                                BottomNavigationBar(
+                        if (currentDestination in listOf("accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight")) {
+                            BottomNavigationBar(
+                                navController = navController,
+                                currentRoute = currentDestination
+                            )
+                        }
+                    }
+                ) { paddingValues ->
+                    Column(modifier = Modifier.padding(paddingValues)) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = startDestination // Agora baseado no estado do AuthViewModel
+                        ) {
+                            composable("dailyTasks") {
+                                DailyTasksScreen(navController, dayDataDao)
+                            }
+                            composable("progressList") {
+                                ProgressListScreen(navController, dayDataDao)
+                            }
+                            composable("accountPage") {
+                                AccountPage(
                                     navController = navController,
-                                    currentRoute = currentDestination
+                                    isDarkTheme = isDarkTheme,
+                                    onThemeChange = { newTheme ->
+                                        if (!isBatterySaverEnabled) {
+                                            isDarkTheme = newTheme
+                                            themePreferences.saveThemePreference(newTheme)
+                                        }
+                                    },
+                                    authViewModel = authViewModel
                                 )
                             }
-                        }
-                    ) { paddingValues ->
-                        Column(modifier = Modifier.padding(paddingValues)) {
-                            NavHost(
-                                navController = navController,
-                                startDestination = startDestination // Definir destino inicial baseado no userId
-                            ) {
-                                composable("dailyTasks") {
-                                    DailyTasksScreen(navController, dayDataDao)
+                            composable("daySelector") {
+                                DaySelectorScreen(navController, dayDataDao)
+                            }
+                            composable("dailyTasks/{dayNumber}") { backStackEntry ->
+                                val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                DailyTasksScreen(navController, dayDataDao)
+                            }
+                            composable("outdoorWorkout") {
+                                OutdoorWorkoutScreen(navController, dayDataDao)
+                            }
+                            composable("warmUp") {
+                                WarmUpScreen(navController)
+                            }
+                            composable("loginScreen") {
+                                LoginScreen(navController, authViewModel)
+                            }
+                            composable("SignUpScreen") {
+                                SignUpScreen(navController, authViewModel)
+                            }
+                            composable("feedbackScreen") {
+                                FeedbackScreen(navController)
+                            }
+                            composable("profileScreen") {
+                                ProfileScreen(navController, userDao)
+                            }
+                            composable("recipeListScreen") {
+                                RecipeListScreen(navController, remember { mutableStateOf("Beef") })
+                            }
+                            composable("RecipeDetailsScreen/{mealId}") { backStackEntry ->
+                                val mealId = backStackEntry.arguments?.getString("mealId")
+                                if (mealId != null) {
+                                    RecipeDetailsScreen(navController, mealId)
                                 }
-                                composable("progressList") {
-                                    ProgressListScreen(navController, dayDataDao)
-                                }
-                                composable("accountPage") {
-                                    AccountPage(
-                                        navController = navController,
-                                        isDarkTheme = isDarkTheme,
-                                        onThemeChange = { newTheme ->
-                                            if (!isBatterySaverEnabled) {
-                                                isDarkTheme = newTheme
-                                                themePreferences.saveThemePreference(newTheme)
-                                            }
-                                        }
-                                    )
-                                }
-                                composable("daySelector") {
-                                    DaySelectorScreen(navController, dayDataDao)
-                                }
-                                composable("dailyTasks/{dayNumber}") { backStackEntry ->
-                                    val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
-                                    DailyTasksScreen(navController, dayDataDao)
-                                }
-                                composable("outdoorWorkout") {
-                                    OutdoorWorkoutScreen(navController, dayDataDao)
-                                }
-                                composable("warmUp") {
-                                    WarmUpScreen(navController)
-                                }
-                                composable("loginScreen") {
-                                    LoginScreen(navController, userDao)
-                                }
-                                composable("SignUpScreen") {
-                                    SignUpScreen(navController, userDao)
-                                }
-                                composable("feedbackScreen") {
-                                    FeedbackScreen(navController)
-                                }
-                                composable("profileScreen") {
-                                    ProfileScreen(navController, userDao)
-                                }
-                                composable("recipeListScreen") {
-                                    RecipeListScreen(navController, selectedCategory)
-                                }
-                                // Adicionar parâmetro mealId na rota
-                                composable("RecipeDetailsScreen/{mealId}") { backStackEntry ->
-                                    val mealId = backStackEntry.arguments?.getString("mealId")
-                                    if (mealId != null) {
-                                        RecipeDetailsScreen(navController, mealId)
-                                    }
-                                }
-                                composable("RankingScreen") {
-                                    RankingScreen(navController)
-                                }
-                                composable("weight") {
-                                    WeightScreen(
-                                        navController = navController,
-                                        dayDataDao = dayDataDao,
-                                        dayNumber = 1
-                                    )
-                                }
+                            }
+                            composable("RankingScreen") {
+                                RankingScreen(navController)
+                            }
+                            composable("weight") {
+                                WeightScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao,
+                                    dayNumber = 1
+                                )
                             }
                         }
                     }
@@ -179,6 +187,21 @@ class MainActivity : ComponentActivity() {
     fun updateLanguage(languageCode: String) {
         languagePreferences.saveLanguagePreference(languageCode)
         recreate()
+    }
+
+    private fun provideAuthViewModel(userDao: UserDao): AuthViewModel {
+        return ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
+                        @Suppress("UNCHECKED_CAST")
+                        return AuthViewModel(userDao) as T
+                    }
+                    throw IllegalArgumentException("Unknown ViewModel class")
+                }
+            }
+        )[AuthViewModel::class.java]
     }
 
     private fun requestNotificationPermissionAndScheduleReminder() {

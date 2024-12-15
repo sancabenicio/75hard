@@ -30,10 +30,12 @@ import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -42,7 +44,8 @@ import kotlinx.coroutines.launch
 fun AccountPage(
     navController: NavController,
     isDarkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit
+    onThemeChange: (Boolean) -> Unit,
+    authViewModel: AuthViewModel = viewModel() // ViewModel injetado
 ) {
     val supportPhoneNumber = "123456789"
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -65,9 +68,7 @@ fun AccountPage(
     val englishStr = stringResource(R.string.english)
     val portugueseStr = stringResource(R.string.portuguese)
 
-    // Obter o idioma atual da activity (pode ser "en" ou "pt")
     val currentLang = activity?.languagePreferences?.getLanguagePreference() ?: "en"
-    // Manter o estado do idioma selecionado no dropdown
     val selectedLanguage = remember {
         mutableStateOf(if (currentLang == "pt") portugueseStr else englishStr)
     }
@@ -100,7 +101,7 @@ fun AccountPage(
                 iconId = R.drawable.ic_language,
                 label = languageLabel,
                 options = listOf(englishStr, portugueseStr),
-                selectedOption = selectedLanguage.value, // Passar o valor atual do estado
+                selectedOption = selectedLanguage.value,
                 onOptionSelected = { option ->
                     selectedLanguage.value = option
                     activity?.updateLanguage(if (option == portugueseStr) "pt" else "en")
@@ -111,7 +112,6 @@ fun AccountPage(
                 label = feedbackLabel,
                 onClick = { navController.navigate("feedbackScreen") }
             )
-
             SettingItem(
                 iconId = R.drawable.ic_support,
                 label = supportLabel,
@@ -122,7 +122,6 @@ fun AccountPage(
                     navController.context.startActivity(intent)
                 }
             )
-
             SettingItemWithToggle(
                 iconId = R.drawable.ic_theme,
                 label = themeLabel,
@@ -158,9 +157,8 @@ fun AccountPage(
                     TextButton(onClick = {
                         showLogoutDialog = false
 
-                        // Limpar o userId das SharedPreferences
-                        val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
-                        sharedPref.edit().remove("userId").apply()
+                        // Chamar o método de logout no ViewModel
+                        authViewModel.logout(navController.context)
 
                         // Navegar para a tela de login
                         navController.navigate("loginScreen") {
@@ -179,7 +177,6 @@ fun AccountPage(
         }
     }
 }
-
 
 
 @OptIn(ExperimentalMaterial3Api::class)
