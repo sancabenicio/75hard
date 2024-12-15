@@ -2,6 +2,7 @@ package com.cmu.a75hard
 
 import android.Manifest
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -32,6 +33,7 @@ import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var dayDataDao: DayDataDao
@@ -42,10 +44,25 @@ class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         val tempPrefs = LanguagePreferences(newBase)
-        val lang = tempPrefs.getLanguagePreference()
+
+        // Verifica se é a primeira execução
+        val isFirstLaunch = tempPrefs.isFirstLaunch()
+
+        // Define o idioma inicial
+        val lang = if (isFirstLaunch) {
+            val systemLanguage = Locale.getDefault().language
+            tempPrefs.saveLanguagePreference(systemLanguage) // Salva o idioma inicial
+            tempPrefs.setFirstLaunch(false) // Marca que a primeira execução já ocorreu
+            systemLanguage
+        } else {
+            tempPrefs.getLanguagePreference() // Usa o idioma salvo nas preferências
+        }
+
+        // Atualiza o contexto com o idioma configurado
         val context = LocaleManager.updateBaseContextLocale(newBase, lang)
         super.attachBaseContext(context)
     }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,12 +71,39 @@ class MainActivity : ComponentActivity() {
         themePreferences = ThemePreferences(this)
         languagePreferences = LanguagePreferences(this)
 
+        // Inicializa a base de dados e DAOs
+        val database = MyDatabase.getDatabase(applicationContext)
+        dayDataDao = database.dayDataDao()
+        userDao = database.userDao()
+
+        // Verifica se é a primeira execução
+        val isFirstLaunch = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+            .getBoolean("is_first_launch", true)
+
+        // Define o tema inicial
+        val isDarkThemeSaved = themePreferences.getThemePreference()
+
+        // Detectar tema do dispositivo se for a primeira vez
+        val isDarkThemeSystem = resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        var isDarkTheme by mutableStateOf(
+            if (isFirstLaunch) isDarkThemeSystem else isDarkThemeSaved
+        )
+
+        if (isFirstLaunch) {
+            // Marca como inicialização completa
+            getSharedPreferences("app_prefs", Context.MODE_PRIVATE).edit()
+                .putBoolean("is_first_launch", false).apply()
+            // Salvar o estado inicial como o tema do sistema
+            themePreferences.saveThemePreference(isDarkThemeSystem)
+        }
+
         currentLanguage = languagePreferences.getLanguagePreference()
 
-        // Enable edge-to-edge mode
+        // Habilita o modo de borda a borda
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        // Check if Battery Saver is enabled
+        // Verifica se o modo de economia de bateria está ativado
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         val isBatterySaverEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             powerManager.isPowerSaveMode
@@ -67,25 +111,8 @@ class MainActivity : ComponentActivity() {
             false
         }
 
-        // Retrieve saved theme preference, unless Battery Saver is enabled
-        val isDarkThemeSaved = themePreferences.getThemePreference()
-        var isDarkTheme by mutableStateOf(isBatterySaverEnabled || isDarkThemeSaved)
-
-        // Initialize dayDataDao and userDao
-        val database = MyDatabase.getDatabase(applicationContext)
-        dayDataDao = database.dayDataDao()
-        userDao = database.userDao()
-
-        // Request notification permission and schedule daily reminders
-        requestNotificationPermissionAndScheduleReminder()
-
-        // Verifica se existe um `userId` salvo
-        val sharedPref = getSharedPreferences("user_session", Context.MODE_PRIVATE)
-        val userId = sharedPref.getInt("userId", -1)
-        val startDestination = if (userId != -1) "dailyTasks" else "loginScreen"
-
         setContent {
-            // Cria os ViewModels
+            // Criação dos ViewModels
             val firestoreViewModel = provideFirestoreViewModel()
             val authViewModel = provideAuthViewModel(userDao, firestoreViewModel)
             val navController = rememberNavController()
@@ -103,7 +130,10 @@ class MainActivity : ComponentActivity() {
                         val currentRoute by navController.currentBackStackEntryAsState()
                         val currentDestination = currentRoute?.destination?.route
 
-                        if (currentDestination in listOf("accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight")) {
+                        if (currentDestination in listOf(
+                                "accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight"
+                            )
+                        ) {
                             BottomNavigationBar(
                                 navController = navController,
                                 currentRoute = currentDestination
@@ -114,7 +144,7 @@ class MainActivity : ComponentActivity() {
                     Column(modifier = Modifier.padding(paddingValues)) {
                         NavHost(
                             navController = navController,
-                            startDestination = startDestination // Agora baseado no estado do AuthViewModel
+                            startDestination = startDestination
                         ) {
                             composable("dailyTasks") {
                                 DailyTasksScreen(navController, dayDataDao)
@@ -132,7 +162,8 @@ class MainActivity : ComponentActivity() {
                                             themePreferences.saveThemePreference(newTheme)
                                         }
                                     },
-                                    authViewModel = authViewModel
+                                    authViewModel = authViewModel,
+                                    themePreferences = themePreferences
                                 )
                             }
                             composable("daySelector") {
@@ -161,7 +192,7 @@ class MainActivity : ComponentActivity() {
                                 ProfileScreen(
                                     navController = navController,
                                     userDao = userDao,
-                                    firestoreViewModel = firestoreViewModel // Adiciona o FirestoreViewModel aqui
+                                    firestoreViewModel = firestoreViewModel
                                 )
                             }
                             composable("recipeListScreen") {

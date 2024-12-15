@@ -126,7 +126,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
             ) {
                 Button(
                     onClick = {
-                        authViewModel.login(email.value, password.value)
+                        authViewModel.login(email.value, password.value, navController.context)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -308,7 +308,8 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                             address.value,
                             city.value,
                             height.value,
-                            password.value
+                            password.value,
+                            navController.context
                         )
                     },
                     modifier = Modifier

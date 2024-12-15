@@ -27,7 +27,6 @@ import androidx.compose.runtime.*
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +35,7 @@ import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.utils.ThemePreferences
 import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import kotlinx.coroutines.launch
@@ -47,7 +47,8 @@ fun AccountPage(
     navController: NavController,
     isDarkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit,
-    authViewModel: AuthViewModel = viewModel() // ViewModel injetado
+    authViewModel: AuthViewModel = viewModel(),
+    themePreferences: ThemePreferences
 ) {
     val supportPhoneNumber = "123456789"
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -128,8 +129,12 @@ fun AccountPage(
                 iconId = R.drawable.ic_theme,
                 label = themeLabel,
                 isChecked = isDarkTheme,
-                onToggleChange = { onThemeChange(it) }
+                onToggleChange = { newTheme ->
+                    onThemeChange(newTheme)
+                    themePreferences.saveThemePreference(newTheme)
+                }
             )
+
             SettingItem(
                 iconId = R.drawable.ic_logout,
                 label = logoutLabel,

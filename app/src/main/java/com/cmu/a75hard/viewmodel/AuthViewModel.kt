@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import at.favre.lib.crypto.bcrypt.BCrypt
+import com.cmu.a75hard.R
 import com.cmu.a75hard.model.user.User
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -30,78 +31,65 @@ class AuthViewModel(private val userDao: UserDao, private val firestoreViewModel
 
     private val firebaseAuth: FirebaseAuth = FirebaseAuth.getInstance() // Instância do Firebase Authentication
 
-    fun login(email: String, password: String) {
+    fun login(email: String, password: String, context: Context) {
         if (email.isEmpty() || password.isEmpty()) {
-            _authState.value = AuthState.Error("All fields must be filled")
+            _authState.value = AuthState.Error(context.getString(R.string.fill_all_fields))
             return
         }
 
         _authState.value = AuthState.Loading
         viewModelScope.launch {
-            // Tenta obter o utilizador da base de dados local
             val localUser = userDao.getUserByEmail(email)
 
             if (localUser != null) {
-                // Verifica a senha localmente usando BCrypt
                 val result = BCrypt.verifyer().verify(password.toCharArray(), localUser.password)
                 if (result.verified) {
                     _authState.value = AuthState.Success(localUser.userId)
                 } else {
-                    _authState.value = AuthState.Error("Invalid credentials")
+                    _authState.value = AuthState.Error(context.getString(R.string.invalid_credentials))
                 }
             } else {
-                // Se o utilizador não estiver na base de dados local, verifica no Firebase Authentication
                 try {
                     val authResult = FirebaseAuth.getInstance()
                         .signInWithEmailAndPassword(email, password)
-                        .await() // Usa await para lidar com coroutines
+                        .await()
 
-                    // Se o login for bem-sucedido no Firebase, busca os dados do utilizador no Firestore
                     val firebaseUserId = authResult.user?.uid
                     if (firebaseUserId != null) {
                         val firestore = FirebaseFirestore.getInstance()
                         val userDoc = firestore.collection("users").document(email).get().await()
 
                         if (userDoc.exists()) {
-                            // Extrai os dados do utilizador do Firestore
-                            val firstName = userDoc.getString("firstName") ?: ""
-                            val lastName = userDoc.getString("lastName") ?: ""
-                            val address = userDoc.getString("address") ?: ""
-                            val city = userDoc.getString("city") ?: ""
-                            val height = userDoc.getLong("height")?.toInt() ?: 0
-                            val weightLost = userDoc.getDouble("weightLost")?.toFloat() ?: 0.0f
-
-                            // Encripta a senha antes de armazená-la localmente
-                            val hashedPassword = BCrypt.withDefaults().hashToString(12, password.toCharArray())
-
-                            // Cria um novo utilizador local com a senha encriptada
-                            val newUser = com.cmu.a75hard.model.user.User(
-                                firstName = firstName,
-                                lastName = lastName,
+                            val hashedPassword =
+                                BCrypt.withDefaults().hashToString(12, password.toCharArray())
+                            val newUser = User(
+                                firstName = userDoc.getString("firstName") ?: "",
+                                lastName = userDoc.getString("lastName") ?: "",
                                 email = email,
-                                address = address,
-                                city = city,
-                                password = hashedPassword, // Salva a senha encriptada
-                                height = height,
-                                weightLost = weightLost
+                                address = userDoc.getString("address") ?: "",
+                                city = userDoc.getString("city") ?: "",
+                                height = userDoc.getLong("height")?.toInt() ?: 0,
+                                password = hashedPassword,
+                                weightLost = userDoc.getDouble("weightLost")?.toFloat() ?: 0.0f
                             )
 
-                            // Insere o utilizador na base de dados local
                             val userId = userDao.insert(newUser).toInt()
                             _authState.value = AuthState.Success(userId)
                         } else {
-                            _authState.value = AuthState.Error("User data not found in Firestore")
+                            // Exibe mensagem genérica se o documento do usuário não existir
+                            _authState.value = AuthState.Error(context.getString(R.string.login_failed))
                         }
                     } else {
-                        _authState.value = AuthState.Error("Firebase authentication failed")
+                        // Exibe mensagem genérica se o Firebase retornar UID nulo
+                        _authState.value = AuthState.Error(context.getString(R.string.login_failed))
                     }
                 } catch (e: Exception) {
-                    _authState.value = AuthState.Error("Login failed: ${e.message}")
+                    // Exibe mensagem genérica para qualquer exceção capturada
+                    _authState.value = AuthState.Error(context.getString(R.string.login_failed))
                 }
             }
         }
     }
-
 
     fun register(
         firstName: String,
@@ -110,31 +98,32 @@ class AuthViewModel(private val userDao: UserDao, private val firestoreViewModel
         address: String,
         city: String,
         height: String,
-        password: String
+        password: String,
+        context: Context
     ) {
         _registerState.value = AuthState.Loading
         viewModelScope.launch {
             if (firstName.isEmpty() || lastName.isEmpty() || email.isEmpty() ||
                 address.isEmpty() || city.isEmpty() || height.isEmpty() || password.isEmpty()
             ) {
-                _registerState.value = AuthState.Error("All fields are required")
+                _registerState.value = AuthState.Error(context.getString(R.string.fill_all_fields))
                 return@launch
             }
 
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                _registerState.value = AuthState.Error("Invalid email format")
+                _registerState.value = AuthState.Error(context.getString(R.string.invalid_email_format))
                 return@launch
             }
 
             val heightValue = height.toIntOrNull()
             if (heightValue == null || heightValue !in 50..300) {
-                _registerState.value = AuthState.Error("Invalid height")
+                _registerState.value = AuthState.Error(context.getString(R.string.invalid_height))
                 return@launch
             }
 
             val existingUser = userDao.getUserByEmail(email)
             if (existingUser != null) {
-                _registerState.value = AuthState.Error("Email already registered")
+                _registerState.value = AuthState.Error(context.getString(R.string.email_already_registered))
                 return@launch
             }
 
@@ -151,34 +140,46 @@ class AuthViewModel(private val userDao: UserDao, private val firestoreViewModel
             )
 
             try {
-                // Cria utilizador no Firebase Authentication
                 FirebaseAuth.getInstance()
                     .createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener { task ->
                         if (task.isSuccessful) {
                             viewModelScope.launch {
-                                // Salva o usuário na base de dados local
                                 val userId = userDao.insert(newUser).toInt()
 
-                                // Usa o FirestoreViewModel para salvar os dados no Firestore
                                 firestoreViewModel.saveUserToFirestore(newUser) { success, error ->
                                     if (success) {
                                         _registerState.value = AuthState.Success(userId)
                                     } else {
-                                        _registerState.value = AuthState.Error("Firestore error: $error")
+                                        _registerState.value = AuthState.Error(
+                                            context.getString(R.string.registration_failed)
+                                        )
                                     }
                                 }
                             }
                         } else {
-                            _registerState.value =
-                                AuthState.Error(task.exception?.message ?: "Firebase Authentication failed")
+                            // Simplificar a mensagem de erro com base no código do Firebase
+                            val errorMessage = when (task.exception?.message) {
+                                null -> context.getString(R.string.unknown_error)
+                                else -> {
+                                    if (task.exception?.message?.contains("password", true) == true) {
+                                        context.getString(R.string.invalid_password)
+                                    } else {
+                                        context.getString(R.string.registration_failed)
+                                    }
+                                }
+                            }
+
+                            _registerState.value = AuthState.Error(errorMessage)
                         }
                     }
             } catch (e: Exception) {
-                _registerState.value = AuthState.Error("Error during registration: ${e.message}")
+                _registerState.value = AuthState.Error(context.getString(R.string.registration_failed))
             }
         }
     }
+
+
 
 
 
