@@ -29,6 +29,7 @@ import com.cmu.a75hard.utils.LanguagePreferences
 import com.cmu.a75hard.utils.LocaleManager
 import com.cmu.a75hard.utils.ThemePreferences
 import com.cmu.a75hard.viewmodel.AuthViewModel
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
 
@@ -84,8 +85,9 @@ class MainActivity : ComponentActivity() {
         val startDestination = if (userId != -1) "dailyTasks" else "loginScreen"
 
         setContent {
-            // Cria o AuthViewModel usando uma fábrica personalizada
-            val authViewModel = provideAuthViewModel(userDao)
+            // Cria os ViewModels
+            val firestoreViewModel = provideFirestoreViewModel()
+            val authViewModel = provideAuthViewModel(userDao, firestoreViewModel)
             val navController = rememberNavController()
 
             // Determina a tela inicial com base no estado de autenticação
@@ -153,10 +155,14 @@ class MainActivity : ComponentActivity() {
                                 SignUpScreen(navController, authViewModel)
                             }
                             composable("feedbackScreen") {
-                                FeedbackScreen(navController)
+                                FeedbackScreen(navController, firestoreViewModel)
                             }
                             composable("profileScreen") {
-                                ProfileScreen(navController, userDao)
+                                ProfileScreen(
+                                    navController = navController,
+                                    userDao = userDao,
+                                    firestoreViewModel = firestoreViewModel // Adiciona o FirestoreViewModel aqui
+                                )
                             }
                             composable("recipeListScreen") {
                                 RecipeListScreen(navController, remember { mutableStateOf("Beef") })
@@ -189,14 +195,29 @@ class MainActivity : ComponentActivity() {
         recreate()
     }
 
-    private fun provideAuthViewModel(userDao: UserDao): AuthViewModel {
+    private fun provideFirestoreViewModel(): FirestoreViewModel {
+        return ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    if (modelClass.isAssignableFrom(FirestoreViewModel::class.java)) {
+                        @Suppress("UNCHECKED_CAST")
+                        return FirestoreViewModel() as T
+                    }
+                    throw IllegalArgumentException("Unknown ViewModel class")
+                }
+            }
+        )[FirestoreViewModel::class.java]
+    }
+
+    private fun provideAuthViewModel(userDao: UserDao, firestoreViewModel: FirestoreViewModel): AuthViewModel {
         return ViewModelProvider(
             this,
             object : ViewModelProvider.Factory {
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
                         @Suppress("UNCHECKED_CAST")
-                        return AuthViewModel(userDao) as T
+                        return AuthViewModel(userDao, firestoreViewModel) as T
                     }
                     throw IllegalArgumentException("Unknown ViewModel class")
                 }

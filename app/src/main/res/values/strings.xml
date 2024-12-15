@@ -140,4 +140,7 @@
     <string name="preparation_method">Preparation Method</string>
     <string name="invalid_email">Invalid email format.</string>
     <string name="invalid_height">Invalid height.</string>
+    <string name="feedback_sent_successfully">Feedback sent successfuly</string>
+    <string name="error_sending_feedback">Error sending feedback</string>
+    <string name="feedback_empty_error">Error empty feedback</string>
 </resources>

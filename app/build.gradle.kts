@@ -73,6 +73,8 @@ dependencies {
     implementation(libs.androidx.foundation.layout.android)
     implementation(libs.androidx.foundation.android)
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore.ktx)
+
 
     // Dependências de testes
     testImplementation("junit:junit:4.13.2")
