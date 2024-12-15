@@ -138,6 +138,17 @@
     <string name="profile_updated_successfully">Profile updated successfully</string>
     <string name="ingredients">Ingredients</string>
     <string name="preparation_method">Preparation Method</string>
-    <string name="invalid_email">Invalid email format.</string>
-    <string name="invalid_height">Invalid height.</string>
+    <string name="invalid_email">Invalid email format</string>
+    <string name="invalid_height">Invalid height</string>
+    <string name="feedback_sent_successfully">Feedback sent successfuly</string>
+    <string name="error_sending_feedback">Error sending feedback</string>
+    <string name="feedback_empty_error">Error empty feedback</string>
+    <string name="no_internet_message">No internet connection</string>
+    <string name="user_data_not_found">User data not found in Firestore</string>
+    <string name="firebase_auth_failed">Firebase authentication failed</string>
+    <string name="login_failed">Login failed</string>
+    <string name="invalid_email_format">Invalid email format</string>
+    <string name="registration_failed">Registration failed</string>
+    <string name="unknown_error">Unknown error occurred</string>
+    <string name="invalid_password">The given password is invalid</string>
 </resources>
