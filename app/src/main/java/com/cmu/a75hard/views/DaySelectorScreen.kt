@@ -40,7 +40,10 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
             daysData.addAll(dayDataDao.getAllDaysData())
 
             for (day in daysData) {
-                if (!isDayCompleted(day)) {
+                // Aqui usamos o campo isCompleted do dayData
+                if (!day.isCompleted) {
+                    // Caso algum dia anterior não esteja completo,
+                    // significa que o progresso foi quebrado.
                     resetProgress = true
                     resetAllDays(dayDataDao)
                     daysData.clear()
@@ -78,14 +81,21 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 val dayData = daysData.find { it.dayNumber == dayNumber }
                 val isCompleted = dayData?.isCompleted == true
 
+                // Lógica de habilitação do clique:
+                // - Dias anteriores (<= lastCompletedDay) estão completos e podem ser consultados (readOnly).
+                // - O dia atual é lastCompletedDay + 1, pode ser acessado em modo edição (readOnly = false).
+                // - Dias futuros > lastCompletedDay + 1 não podem ser acessados.
+                val canClick = dayNumber <= lastCompletedDay + 1
+
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .padding(4.dp)
                         .background(if (isCompleted) Color.Black else Color.LightGray)
-                        .clickable(enabled = dayNumber <= lastCompletedDay + 1) {
-                            if (dayNumber <= lastCompletedDay + 1) {
-                                navController.navigate("dailyTasks/$dayNumber")
+                        .clickable(enabled = canClick) {
+                            if (canClick) {
+                                val readOnly = if (dayNumber <= lastCompletedDay) "true" else "false"
+                                navController.navigate("dailyTasks/$dayNumber?readOnly=$readOnly")
                             }
                         },
                     contentAlignment = Alignment.Center
@@ -113,12 +123,6 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
             }
         )
     }
-}
-
-fun isDayCompleted(dayData: DayData): Boolean {
-    return dayData.indoorWorkout != null && dayData.outdoorWorkout != null &&
-            dayData.diet && dayData.reading && dayData.waterIntake > 0.0 &&
-            dayData.progressPictureUrl != null && dayData.noAlcohol
 }
 
 suspend fun resetAllDays(dayDataDao: DayDataDao) {

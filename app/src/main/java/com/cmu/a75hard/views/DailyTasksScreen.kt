@@ -58,8 +58,13 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             scope.launch {
                 dayData?.let {
                     val updatedData = it.copy(progressPictureUrl = uri.toString())
-                    dayDataDao.insertDayData(updatedData)
-                    dayData = updatedData
+                    val finalData = if (isCompleted(updatedData)) {
+                        updatedData.copy(isCompleted = true)
+                    } else {
+                        updatedData
+                    }
+                    dayDataDao.insertDayData(finalData)
+                    dayData = finalData
                 }
             }
         },
@@ -67,8 +72,13 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             scope.launch {
                 dayData?.let {
                     val updatedData = it.copy(progressPictureUrl = uri.toString())
-                    dayDataDao.insertDayData(updatedData)
-                    dayData = updatedData
+                    val finalData = if (isCompleted(updatedData)) {
+                        updatedData.copy(isCompleted = true)
+                    } else {
+                        updatedData
+                    }
+                    dayDataDao.insertDayData(finalData)
+                    dayData = finalData
                 }
             }
         }
@@ -136,7 +146,6 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     val cameraString = stringResource(R.string.camera)
     val taskIconDescriptionFormat = stringResource(R.string.task_icon_description)
 
-    // Função interna que usa as strings obtidas acima
     fun updateTask(data: DayData, title: String, completed: Boolean): DayData {
         return when (title) {
             dietTitle -> data.copy(diet = completed)
@@ -231,6 +240,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                     )
                 )
 
+                val dayCompleted = data.isCompleted
                 tasks.forEach { task ->
                     DailyTaskItem(
                         iconId = task.iconId,
@@ -240,20 +250,33 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                         showPlayButton = task.showPlayButton,
                         showCameraIcon = task.showCameraIcon,
                         onPlayClick = {
-                            if (task.title == outdoorWorkoutTitle) {
-                                navController.navigate("outdoorWorkout")
+                            if (!dayCompleted && task.title == outdoorWorkoutTitle) {
+                                navController.navigate("outdoorWorkout/$userId/$dayNumber")
                             }
                         },
-                        onCameraClick = { showCameraDialog = true },
+                        onCameraClick = {
+                            if (!dayCompleted) {
+                                showCameraDialog = true
+                            }
+                        },
                         onToggle = { completed ->
-                            scope.launch {
-                                dayData = updateTask(data, task.title, completed)
-                                dayData?.let { updatedData -> dayDataDao.insertDayData(updatedData) }
+                            if (!dayCompleted) {
+                                scope.launch {
+                                    val updatedData = updateTask(data, task.title, completed)
+                                    val finalData = if (isCompleted(updatedData)) {
+                                        updatedData.copy(isCompleted = true)
+                                    } else {
+                                        updatedData
+                                    }
+                                    dayDataDao.insertDayData(finalData)
+                                    dayData = finalData
+                                }
                             }
                         },
                         playString = playString,
                         cameraString = cameraString,
-                        taskIconDescriptionFormat = taskIconDescriptionFormat
+                        taskIconDescriptionFormat = taskIconDescriptionFormat,
+                        enabled = !dayCompleted
                     )
                 }
             }
@@ -327,28 +350,6 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     }
 }
 
-
-fun openCamera(context: Context, cameraLauncher: ActivityResultLauncher<Uri>, onUriCreated: (Uri) -> Unit) {
-    val photoFile = createImageFile(context)
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        photoFile
-    )
-    onUriCreated(uri)
-    cameraLauncher.launch(uri)
-}
-
-fun openGallery(galleryLauncher: ActivityResultLauncher<String>) {
-    galleryLauncher.launch("image/*")
-}
-
-private fun createImageFile(context: Context): File {
-    val imageFileName = "progress_image_${System.currentTimeMillis()}"
-    val storageDir = context.getExternalFilesDir(null)
-    return File.createTempFile(imageFileName, ".jpg", storageDir)
-}
-
 data class TaskData(
     val iconId: Int,
     val title: String,
@@ -371,7 +372,8 @@ fun DailyTaskItem(
     onToggle: (Boolean) -> Unit,
     playString: String,
     cameraString: String,
-    taskIconDescriptionFormat: String
+    taskIconDescriptionFormat: String,
+    enabled: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -392,7 +394,7 @@ fun DailyTaskItem(
 
         when {
             showPlayButton -> {
-                IconButton(onClick = onPlayClick) {
+                IconButton(onClick = { if (enabled) onPlayClick() }, enabled = enabled) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_play_circle),
                         contentDescription = playString
@@ -400,7 +402,7 @@ fun DailyTaskItem(
                 }
             }
             showCameraIcon -> {
-                IconButton(onClick = onCameraClick) {
+                IconButton(onClick = { if (enabled) onCameraClick() }, enabled = enabled) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_camera),
                         contentDescription = cameraString
@@ -410,7 +412,8 @@ fun DailyTaskItem(
             else -> {
                 Checkbox(
                     checked = isCompleted,
-                    onCheckedChange = { onToggle(it) }
+                    onCheckedChange = { if (enabled) onToggle(it) },
+                    enabled = enabled
                 )
             }
         }
@@ -425,11 +428,9 @@ private fun calculateDaysSinceStart(startDateMillis: Long): Long {
 
 private suspend fun checkAllTasksCompleted(dayDataDao: DayDataDao, userId: Int, expectedDayNumber: Int): Boolean {
     for (day in 1 until expectedDayNumber) {
-        val dayData = dayDataDao.getDayDataForUser(day, userId) // Certifique-se de ter uma função adequada no DAO
+        val dayData = dayDataDao.getDayDataForUser(day, userId)
         val allTasksCompleted = dayData?.let {
-            it.diet && it.reading && it.waterIntake >= 3.7 &&
-                    it.progressPictureUrl != null && it.noAlcohol &&
-                    it.indoorWorkout != null && it.outdoorWorkout != null
+            isCompleted(it)
         } ?: false
 
         if (!allTasksCompleted) {
@@ -437,6 +438,37 @@ private suspend fun checkAllTasksCompleted(dayDataDao: DayDataDao, userId: Int, 
         }
     }
     return true
+}
+
+private fun isCompleted(dayData: DayData): Boolean {
+    return dayData.diet &&
+            dayData.reading &&
+            dayData.waterIntake >= 3.7 &&
+            dayData.progressPictureUrl != null &&
+            dayData.noAlcohol &&
+            dayData.indoorWorkout != null &&
+            dayData.outdoorWorkout != null
+}
+
+fun openCamera(context: Context, cameraLauncher: ActivityResultLauncher<Uri>, onUriCreated: (Uri) -> Unit) {
+    val photoFile = createImageFile(context)
+    val uri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        photoFile
+    )
+    onUriCreated(uri)
+    cameraLauncher.launch(uri)
+}
+
+fun openGallery(galleryLauncher: ActivityResultLauncher<String>) {
+    galleryLauncher.launch("image/*")
+}
+
+private fun createImageFile(context: Context): File {
+    val imageFileName = "progress_image_${System.currentTimeMillis()}"
+    val storageDir = context.getExternalFilesDir(null)
+    return File.createTempFile(imageFileName, ".jpg", storageDir)
 }
 
 @Composable

@@ -128,9 +128,12 @@ class MainActivity : ComponentActivity() {
                                     val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
                                     DailyTasksScreen(navController, dayDataDao)
                                 }
-                                composable("outdoorWorkout") {
-                                    OutdoorWorkoutScreen(navController, dayDataDao)
+                                composable("outdoorWorkout/{userId}/{dayNumber}") { backStackEntry ->
+                                    val userId = backStackEntry.arguments?.getString("userId")?.toInt() ?: -1
+                                    val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                    OutdoorWorkoutScreen(navController, dayDataDao, userId, dayNumber)
                                 }
+
                                 composable("warmUp") {
                                     WarmUpScreen(navController)
                                 }
