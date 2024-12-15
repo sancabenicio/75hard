@@ -30,12 +30,16 @@ import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.WorkManager
 import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.utils.ThemePreferences
+import com.cmu.a75hard.viewmodel.AuthViewModel
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import com.cmu.a75hard.workers.ScheduleReminder
 import kotlinx.coroutines.launch
 
