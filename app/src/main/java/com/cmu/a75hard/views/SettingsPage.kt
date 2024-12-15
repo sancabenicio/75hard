@@ -30,14 +30,13 @@ import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.work.WorkManager
 import com.cmu.a75hard.MainActivity
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
 import com.cmu.a75hard.model.user.UserDao
-import com.cmu.a75hard.utils.ThemePreferences
-import com.cmu.a75hard.viewmodel.AuthViewModel
-import com.cmu.a75hard.viewmodel.FirestoreViewModel
+import com.cmu.a75hard.workers.ScheduleReminder
 import kotlinx.coroutines.launch
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -76,6 +75,12 @@ fun AccountPage(
         mutableStateOf(if (currentLang == "pt") portugueseStr else englishStr)
     }
 
+    val progressManager = remember(navController.context) { ChallengeProgressManager(navController.context) }
+
+    val isNotificationsOn = remember {
+        mutableStateOf(progressManager.isNotificationsEnabled)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -98,7 +103,21 @@ fun AccountPage(
             SettingItemWithDropdown(
                 iconId = R.drawable.ic_notifications,
                 label = notificationsLabel,
-                options = listOf(onStr, offStr)
+                options = listOf(onStr, offStr),
+                selectedOption = if (isNotificationsOn.value) onStr else offStr,
+                onOptionSelected = { option ->
+                    val isOn = option == onStr
+                    progressManager.isNotificationsEnabled = isOn
+                    isNotificationsOn.value = isOn
+
+                    if (isOn) {
+                        ScheduleReminder.scheduleSevenHourReminder(navController.context)
+                        Toast.makeText(navController.context, "Notificações ativadas.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        WorkManager.getInstance(navController.context).cancelUniqueWork("seven_hour_reminder_work")
+                        Toast.makeText(navController.context, "Notificações desativadas.", Toast.LENGTH_SHORT).show()
+                    }
+                }
             )
             SettingItemWithDropdown_(
                 iconId = R.drawable.ic_language,
@@ -556,9 +575,6 @@ fun ProfileScreen(navController: NavController, userDao: UserDao, firestoreViewM
         }
     )
 }
-
-
-
 
 
 

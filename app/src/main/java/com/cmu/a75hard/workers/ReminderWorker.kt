@@ -12,11 +12,16 @@ import androidx.work.WorkerParameters
 import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.R
 import com.cmu.a75hard.utils.MotivationalMessages
+import com.cmu.a75hard.components.ChallengeProgressManager
 
 class ReminderWorker(appContext: Context, workerParams: WorkerParameters) : CoroutineWorker(appContext, workerParams) {
 
+    private val progressManager = ChallengeProgressManager(appContext)
+
     override suspend fun doWork(): Result {
-        sendNotification()
+        if (progressManager.isNotificationsEnabled) { // Usando o ChallengeProgressManager para verificar o estado
+            sendNotification()
+        }
         return Result.success()
     }
 
@@ -24,20 +29,17 @@ class ReminderWorker(appContext: Context, workerParams: WorkerParameters) : Coro
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "daily_reminder_channel"
 
-        // Create the notification channel (required for Android O and above)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Daily Reminders",
+                "Motivational Notifications",
                 NotificationManager.IMPORTANCE_DEFAULT
             )
             notificationManager.createNotificationChannel(channel)
         }
 
-        // Select a random motivational message
         val motivationalMessage = MotivationalMessages.messages.random()
 
-        // Intent to open the app when the notification is clicked
         val intent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
@@ -49,7 +51,7 @@ class ReminderWorker(appContext: Context, workerParams: WorkerParameters) : Coro
         )
 
         val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setContentTitle("Daily Reminder")
+            .setContentTitle("Quote of the day")
             .setContentText(motivationalMessage)
             .setStyle(NotificationCompat.BigTextStyle().bigText(motivationalMessage))
             .setSmallIcon(R.drawable.ic_notification)

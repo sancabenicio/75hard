@@ -5,7 +5,9 @@ import android.content.SharedPreferences
 
 class ChallengeProgressManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("challenge_prefs", Context.MODE_PRIVATE)
+    private val notificationPrefs: SharedPreferences = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
 
+    // Progresso do desafio
     var currentDay: Int
         get() = prefs.getInt("current_day", 1)
         set(value) = prefs.edit().putInt("current_day", value).apply()
@@ -14,6 +16,7 @@ class ChallengeProgressManager(context: Context) {
         get() = prefs.getLong("start_date", System.currentTimeMillis())
         set(value) = prefs.edit().putLong("start_date", value).apply()
 
+    // Estado do desafio
     fun isChallengeStarted(): Boolean {
         return prefs.contains("start_date")
     }
@@ -23,4 +26,9 @@ class ChallengeProgressManager(context: Context) {
         currentDay = 1
         startDate = System.currentTimeMillis()
     }
+
+    // Notificações
+    var isNotificationsEnabled: Boolean
+        get() = notificationPrefs.getBoolean("notifications_enabled", false)
+        set(enabled) = notificationPrefs.edit().putBoolean("notifications_enabled", enabled).apply()
 }
