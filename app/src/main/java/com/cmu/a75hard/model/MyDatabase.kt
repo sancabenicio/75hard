@@ -11,7 +11,7 @@ import com.cmu.a75hard.model.user.User
 
 @Database(
     entities = [DayData::class, User::class],
-    version = 8,
+    version = 12,
     exportSchema = false
 )
 abstract class MyDatabase : RoomDatabase() {
