@@ -1,5 +1,7 @@
 package com.cmu.a75hard.views
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -182,27 +185,36 @@ fun RecipeListScreen(
     val categories = remember { mutableStateOf<List<Category>>(emptyList()) }
     val showDialog = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current // Mova isso para fora de remember
+    val isConnected = remember { mutableStateOf(false) }
 
-    // Fetch categories
-    LaunchedEffect(Unit) {
-        scope.launch {
-            try {
-                val response = apiService.getCategories()
-                categories.value = response.categories
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+    // Atualizar estado de conectividade
+    LaunchedEffect(context) {
+        isConnected.value = checkInternetConnection(context)
     }
 
-    // Fetch recipes based on selectedCategory
-    LaunchedEffect(selectedCategory.value) {
-        scope.launch {
-            try {
-                val response = apiService.getRecipesByCategory(selectedCategory.value)
-                recipes.value = response.meals
-            } catch (e: Exception) {
-                e.printStackTrace()
+    if (isConnected.value) {
+        // Fetch categories
+        LaunchedEffect(Unit) {
+            scope.launch {
+                try {
+                    val response = apiService.getCategories()
+                    categories.value = response.categories
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+
+        // Fetch recipes based on selectedCategory
+        LaunchedEffect(selectedCategory.value) {
+            scope.launch {
+                try {
+                    val response = apiService.getRecipesByCategory(selectedCategory.value)
+                    recipes.value = response.meals
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
     }
@@ -220,12 +232,14 @@ fun RecipeListScreen(
                     )
                 },
                 actions = {
-                    IconButton(onClick = { showDialog.value = true }) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_recipe_category),
-                            contentDescription = stringResource(id = R.string.select_categories),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    if (isConnected.value) {
+                        IconButton(onClick = { showDialog.value = true }) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_recipe_category),
+                                contentDescription = stringResource(id = R.string.select_categories),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -240,21 +254,39 @@ fun RecipeListScreen(
             )
         },
         content = { padding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(recipes.value) { recipe ->
-                    RecipeCard(navController, recipe)
+            if (isConnected.value) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(recipes.value) { recipe ->
+                        RecipeCard(navController, recipe)
+                    }
+                }
+            } else {
+                // Exibe mensagem de erro de conexão
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.no_internet_message),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
         }
     )
 
-    if (showDialog.value) {
+    if (isConnected.value && showDialog.value) {
         CategoryDialog(
             categories = categories.value,
             selectedCategory = selectedCategory.value,
@@ -266,7 +298,6 @@ fun RecipeListScreen(
         )
     }
 }
-
 
 @Composable
 fun CategoryDialog(
@@ -387,3 +418,11 @@ fun RecipeCard(navController: NavController, meal: Meal) {
         }
     }
 }
+
+fun checkInternetConnection(context: Context): Boolean {
+    val connectivityManager =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val networkInfo = connectivityManager.activeNetworkInfo
+    return networkInfo != null && networkInfo.isConnected
+}
+

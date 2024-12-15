@@ -138,6 +138,17 @@
     <string name="profile_updated_successfully">Perfil atualizado com sucesso</string>
     <string name="ingredients">Ingredientes</string>
     <string name="preparation_method">Método de Preparação</string>
-    <string name="invalid_email">Formato de e-mail inválido.</string>
-    <string name="invalid_height">Altura inválida.</string>
+    <string name="invalid_email">Formato de e-mail inválido</string>
+    <string name="invalid_height">Altura inválida</string>
+    <string name="feedback_sent_successfully">Feedback enviado com sucesso</string>
+    <string name="error_sending_feedback">Erro ao enviar feedback</string>
+    <string name="feedback_empty_error">Erro feedback vazio</string>
+    <string name="no_internet_message">Sem conexão a internet</string>
+    <string name="user_data_not_found">Dados do usuário não encontrados no Firestore</string>
+    <string name="firebase_auth_failed">Autenticação no Firebase falhou</string>
+    <string name="login_failed">Falha no login</string>
+    <string name="invalid_email_format">Formato de e-mail inválido</string>
+    <string name="registration_failed">Falha no registro</string>
+    <string name="unknown_error">Ocorreu um erro desconhecido</string>
+    <string name="invalid_password">A senha fornecida é inválida</string>
 </resources>
