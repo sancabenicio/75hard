@@ -8,9 +8,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
-
 
 @Composable
 fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
@@ -18,9 +18,9 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
         containerColor = MaterialTheme.colorScheme.background
     ) {
         NavigationBarItem(
-            icon = { Icon(painter = painterResource(id = R.drawable.ic_today), contentDescription = "Today") },
-            label = { Text("Today") },
-            selected = currentRoute == "dailyTasks", // Verifica se é a rota atual
+            icon = { Icon(painter = painterResource(id = R.drawable.ic_today), contentDescription = stringResource(R.string.today)) },
+            label = { Text(stringResource(R.string.today)) },
+            selected = currentRoute == "dailyTasks",
             onClick = {
                 if (currentRoute != "dailyTasks") {
                     navController.navigate("dailyTasks") {
@@ -37,8 +37,8 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
             )
         )
         NavigationBarItem(
-            icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = "Weight") },
-            label = { Text("Weight") },
+            icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = stringResource(R.string.weight)) },
+            label = { Text(stringResource(R.string.weight)) },
             selected = currentRoute == "weight",
             onClick = {
                 if (currentRoute != "weight") {
@@ -56,8 +56,8 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
             )
         )
         NavigationBarItem(
-            icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = "Settings") },
-            label = { Text("Settings") },
+            icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title)) },
+            label = { Text(stringResource(R.string.settings_title)) },
             selected = currentRoute == "accountPage",
             onClick = {
                 if (currentRoute != "accountPage") {

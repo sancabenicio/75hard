@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.cmu.a75hard.model.DayData.DayData
+import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.user.UserDao
 import com.cmu.a75hard.model.user.User
 
 @Database(
     entities = [DayData::class, User::class],
-    version = 6,
+    version = 12,
     exportSchema = false
 )
 abstract class MyDatabase : RoomDatabase() {
@@ -28,7 +30,7 @@ abstract class MyDatabase : RoomDatabase() {
                     MyDatabase::class.java,
                     "day_data_database"
                 )
-                    .fallbackToDestructiveMigration() // Permite que a BD seja reconstruída se houver mudanças no esquema
+                    .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
                 instance

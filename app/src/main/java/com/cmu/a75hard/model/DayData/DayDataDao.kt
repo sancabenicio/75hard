@@ -1,4 +1,4 @@
-package com.cmu.a75hard.model
+package com.cmu.a75hard.model.DayData
 
 import androidx.room.*
 
@@ -40,6 +40,9 @@ interface DayDataDao {
 
     @Query("UPDATE day_data SET weight = :weight WHERE dayNumber = :dayNumber")
     suspend fun updateWeightForDay(dayNumber: Int, weight: Float)
+
+    @Query("SELECT * FROM day_data WHERE dayNumber = :dayNumber AND userId = :userId")
+    suspend fun getDayDataForUser(dayNumber: Int, userId: Int): DayData?
 
     // Classe de suporte para armazenar dia e URL
     data class ProgressImage(

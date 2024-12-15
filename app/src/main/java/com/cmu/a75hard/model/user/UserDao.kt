@@ -5,12 +5,12 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Delete
-import androidx.room.Transaction
+import com.cmu.a75hard.model.UserWithDayData
 
 @Dao
 interface UserDao {
     @Insert
-    suspend fun insert(user: User)
+    suspend fun insert(user: User): Long
 
     @Update
     suspend fun update(user: User)
@@ -27,4 +27,7 @@ interface UserDao {
     @Query("SELECT * FROM User_table WHERE email = :email LIMIT 1")
     suspend fun getUserByEmail(email: String): User?
 
+    @androidx.room.Transaction
+    @Query("SELECT * FROM User_table WHERE userId = :userId")
+    suspend fun getUserWithDayData(userId: Int): UserWithDayData?
 }

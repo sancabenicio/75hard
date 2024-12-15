@@ -12,5 +12,6 @@ data class User(
     val address: String,
     val city: String,
     val password: String,
-    val height: Int
+    val height: Int,
+    val weightLost: Float = 0.0F // Valor quando registado
 )

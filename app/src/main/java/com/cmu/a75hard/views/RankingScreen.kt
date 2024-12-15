@@ -18,6 +18,7 @@ import androidx.navigation.NavController
 import coil.compose.rememberImagePainter
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.cmu.a75hard.R
 
 data class UserDetails(val position: Int, val name: String, val points: Int, val profileImageUrl: String)
@@ -25,6 +26,13 @@ data class UserDetails(val position: Int, val name: String, val points: Int, val
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RankingScreen(navController: NavController) {
+    val rankingScreenTitle = stringResource(R.string.ranking_screen_title)
+    val backStr = stringResource(R.string.back)
+    val positionLabel = stringResource(R.string.position_label)
+    val nameLabel = stringResource(R.string.name_label)
+    val pointsLabel = stringResource(R.string.points_label)
+    val topRankTrophyDescription = stringResource(R.string.top_rank_trophy_description)
+
     val rankingData = listOf(
         UserDetails(1, "John", 979, "https://example.com/profile1.jpg"),
         UserDetails(2, "Mike", 756, "https://example.com/profile2.jpg"),
@@ -49,12 +57,12 @@ fun RankingScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Ranking", fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+                title = { Text(text = rankingScreenTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_back),
-                            contentDescription = "Back"
+                            contentDescription = backStr
                         )
                     }
                 },
@@ -79,20 +87,20 @@ fun RankingScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Position",
+                        text = positionLabel,
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onPrimary,
                         textAlign = TextAlign.Start
                     )
                     Text(
-                        text = "Name",
+                        text = nameLabel,
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "Points",
+                        text = pointsLabel,
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
@@ -130,7 +138,7 @@ fun RankingScreen(navController: NavController) {
                                 if (user.position == 1) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_trophy),
-                                        contentDescription = "Top Rank Trophy",
+                                        contentDescription = topRankTrophyDescription,
                                         modifier = Modifier
                                             .size(30.dp)
                                             .padding(start = 4.dp),
@@ -158,13 +166,19 @@ fun RankingScreen(navController: NavController) {
 
 @Composable
 fun UserDetailsDialog(user: UserDetails, onDismiss: () -> Unit) {
+    val profilePictureDescription = stringResource(R.string.profile_picture_description)
+    val positionDynamicStr = stringResource(R.string.position_dynamic, user.position)
+    val pointsDynamicStr = stringResource(R.string.points_dynamic, user.points)
+    val moreRelevantDataStr = stringResource(R.string.more_relevant_data)
+    val closeStr = stringResource(R.string.close)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     painter = rememberImagePainter(user.profileImageUrl),
-                    contentDescription = "Profile Picture",
+                    contentDescription = profilePictureDescription,
                     modifier = Modifier
                         .size(48.dp)
                         .padding(end = 8.dp)
@@ -179,14 +193,14 @@ fun UserDetailsDialog(user: UserDetails, onDismiss: () -> Unit) {
         },
         text = {
             Column {
-                Text(text = "Position: ${user.position}", color = MaterialTheme.colorScheme.onBackground)
-                Text(text = "Points: ${user.points}", color = MaterialTheme.colorScheme.onBackground)
-                Text(text = "Mais dados relevantes...", color = MaterialTheme.colorScheme.onBackground)
+                Text(text = positionDynamicStr, color = MaterialTheme.colorScheme.onBackground)
+                Text(text = pointsDynamicStr, color = MaterialTheme.colorScheme.onBackground)
+                Text(text = moreRelevantDataStr, color = MaterialTheme.colorScheme.onBackground)
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = MaterialTheme.colorScheme.primary)
+                Text(closeStr, color = MaterialTheme.colorScheme.primary)
             }
         },
         containerColor = MaterialTheme.colorScheme.background,

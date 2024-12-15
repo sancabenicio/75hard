@@ -11,18 +11,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import com.cmu.a75hard.R
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
 
-
-
-// Data class para representar cada exercício
 data class Exercise(
     val id: String,
     val name: String,
@@ -30,32 +31,41 @@ data class Exercise(
     val imageResId: Int?
 )
 
-val warmUpExercises = getTemporaryWarmUpExercises()
-
-// Função temporária para fornecer dados de exercícios de aquecimento
-fun getTemporaryWarmUpExercises(): List<Exercise> {
-    return listOf(
-        Exercise("1", "Bear Crawl", "Duration: 30 seconds", R.drawable.i_bear_crawl ),
-        Exercise("2", "Jumping Jacks", "Duration: 20 repetitions", R.drawable.i_jumping_jacks),
-        Exercise("3", "Plank", "Duration: 1 minute", R.drawable.i_plank),
-        Exercise("4", "Lunge", "Duration: 5 repetitions each leg", R.drawable.i_lunge),
-        Exercise("5", "Static Squat", "Duration: 15 seconds", R.drawable.i_static_quat)
-    )
-}
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WarmUpScreen(navController: NavController) {
+    // Obtém as strings
+    val warmUpTitle = stringResource(R.string.warm_up_title)
+    val backStr = stringResource(R.string.back)
+    val bearCrawlStr = stringResource(R.string.bear_crawl)
+    val jumpingJacksStr = stringResource(R.string.jumping_jacks)
+    val plankStr = stringResource(R.string.plank)
+    val lungeStr = stringResource(R.string.lunge)
+    val staticSquatStr = stringResource(R.string.static_squat)
+    val duration30SecStr = stringResource(R.string.duration_30_seconds)
+    val duration20RepsStr = stringResource(R.string.duration_20_reps)
+    val duration1MinStr = stringResource(R.string.duration_1_minute)
+    val duration5RepsEachLegStr = stringResource(R.string.duration_5_reps_each_leg)
+    val duration15SecStr = stringResource(R.string.duration_15_seconds)
+
+    // Lista de exercícios com strings do resources
+    val warmUpExercises = listOf(
+        Exercise("1", bearCrawlStr, duration30SecStr, R.drawable.i_bear_crawl),
+        Exercise("2", jumpingJacksStr, duration20RepsStr, R.drawable.i_jumping_jacks),
+        Exercise("3", plankStr, duration1MinStr, R.drawable.i_plank),
+        Exercise("4", lungeStr, duration5RepsEachLegStr, R.drawable.i_lunge),
+        Exercise("5", staticSquatStr, duration15SecStr, R.drawable.i_static_quat)
+    )
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Warm-up") },
+                title = { Text(warmUpTitle) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = backStr
                         )
                     }
                 }
@@ -72,52 +82,49 @@ fun WarmUpScreen(navController: NavController) {
 
 @Composable
 fun ExerciseItem(exercise: Exercise) {
+    val imageUnavailableStr = stringResource(R.string.image_unavailable)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Verifica se o campo `imageResId` não é nulo
         exercise.imageResId?.let { imageResId ->
             Image(
                 painter = painterResource(id = imageResId),
                 contentDescription = exercise.name,
                 modifier = Modifier
-                    .size(120.dp) // Ajusta o tamanho da imagem
-                    .clip(CircleShape) // Aplica uma forma circular à imagem
+                    .size(120.dp)
+                    .clip(CircleShape)
             )
         } ?: run {
-            // Exibe um texto substituto caso a imagem não esteja disponível
             Box(
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiary), // Usa cor do tema
+                    .background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Imagem indisponível",
-                    color = MaterialTheme.colorScheme.onTertiary, // Texto em contraste com o fundo
+                    text = imageUnavailableStr,
+                    color = MaterialTheme.colorScheme.onTertiary,
                     fontSize = 12.sp
                 )
             }
         }
+
         Spacer(modifier = Modifier.height(8.dp))
-        // Nome do exercício
         Text(
             text = exercise.name,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary // Cor primária do tema
+            color = MaterialTheme.colorScheme.primary
         )
-        // Descrição do exercício
         Text(
             text = exercise.description,
             fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.secondary // Cor secundária do tema
+            color = MaterialTheme.colorScheme.secondary
         )
     }
 }
-
-
