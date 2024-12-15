@@ -136,5 +136,8 @@
     <string name="weight_for_day">Weight for Day %1$d: %2$.2f kg</string>
     <string name="no_weight_data_for_day">No weight data for Day %1$d</string>
     <string name="profile_updated_successfully">Profile updated successfully</string>
-    <string name="mapbox_access_token" translatable="false">pk.eyJ1IjoiYmVuaWNpb3NhbmNhIiwiYSI6ImNtNG92dGlmZTBrZWUybHF2dmV1cG1jazcifQ.c6RRvPeoSjcqpLWRYqplXQ</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="preparation_method">Preparation Method</string>
+    <string name="invalid_email">Invalid email format.</string>
+    <string name="invalid_height">Invalid height.</string>
 </resources>

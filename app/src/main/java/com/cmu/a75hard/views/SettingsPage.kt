@@ -28,6 +28,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import com.cmu.a75hard.MainActivity
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
@@ -300,7 +302,9 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
     var email by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
-    val coroutineScope = rememberCoroutineScope() // Adicionar um CoroutineScope
+    var height by remember { mutableStateOf("") } // Novo estado para a altura
+    var errorMessage by remember { mutableStateOf("") } // Estado para exibir mensagens de erro
+    val coroutineScope = rememberCoroutineScope()
 
     // Carregar os dados do utilizador
     LaunchedEffect(userId) {
@@ -312,6 +316,7 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
                 email = it.email
                 address = it.address
                 city = it.city
+                height = it.height.toString() // Altura convertida para string
             }
         }
     }
@@ -323,9 +328,17 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
     val emailLabel = stringResource(R.string.email)
     val addressLabel = stringResource(R.string.address)
     val cityLabel = stringResource(R.string.city)
+    val heightLabel = stringResource(R.string.height_cm) // Novo rótulo para a altura
     val saveStr = stringResource(R.string.save)
     val saveIconCd = stringResource(R.string.save_icon_cd)
     val successMessage = stringResource(R.string.profile_updated_successfully)
+    val heightInvalidMessage = stringResource(R.string.invalid_height) // Nova string para altura inválida
+
+    // Função para validar a altura
+    fun isHeightValid(height: String): Boolean {
+        val heightValue = height.toIntOrNull()
+        return heightValue != null && heightValue in 50..300
+    }
 
     Scaffold(
         topBar = {
@@ -382,14 +395,14 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Email Field
+                // Email Field (imutável)
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it },
+                    onValueChange = { /* Do nothing, field is immutable */ },
                     label = { Text(emailLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(5.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                    readOnly = true // Torna o campo somente leitura
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -419,6 +432,34 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
                             .padding(end = 8.dp),
                         shape = RoundedCornerShape(5.dp)
                     )
+
+                    // Height Field
+                    OutlinedTextField(
+                        value = height,
+                        onValueChange = { height = it },
+                        label = { Text(heightLabel) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+
+                // Exibir mensagem de erro, se houver
+                if (errorMessage.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            color = MaterialTheme.colorScheme.error,
+                            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -427,16 +468,21 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
                 Button(
                     onClick = {
                         coroutineScope.launch {
+                            if (!isHeightValid(height)) {
+                                errorMessage = heightInvalidMessage // Erro para altura inválida
+                                return@launch
+                            }
+
                             // Atualizar os dados do utilizador no banco de dados
                             if (userId != -1) {
                                 val updatedUser = User(
                                     userId = userId,
                                     firstName = firstName,
                                     lastName = lastName,
-                                    email = email,
+                                    email = email, // Email permanece inalterado
                                     address = address,
                                     city = city,
-                                    height = 0, // Ajuste se necessário
+                                    height = height.toIntOrNull() ?: 0, // Converte altura para Int
                                     password = "" // Omitir senha ou mantê-la inalterada
                                 )
                                 userDao.update(updatedUser)
@@ -467,6 +513,8 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
         }
     )
 }
+
+
 
 
 

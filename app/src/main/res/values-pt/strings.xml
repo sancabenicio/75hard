@@ -136,4 +136,8 @@
     <string name="no_weight_data_for_day">Sem dados de peso para o Dia %1$d</string>
     <string name="todays_weight">Peso Atual</string>
     <string name="profile_updated_successfully">Perfil atualizado com sucesso</string>
+    <string name="ingredients">Ingredientes</string>
+    <string name="preparation_method">Método de Preparação</string>
+    <string name="invalid_email">Formato de e-mail inválido.</string>
+    <string name="invalid_height">Altura inválida.</string>
 </resources>
