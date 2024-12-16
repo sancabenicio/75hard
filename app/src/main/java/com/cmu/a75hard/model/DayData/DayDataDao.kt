@@ -13,6 +13,9 @@ interface DayDataDao {
     @Update
     suspend fun updateDayData(dayData: DayData)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrUpdateDayData(dayData: DayData)
+
     // Obtém um DayData específico pelo número do dia
     @Query("SELECT * FROM day_data WHERE dayNumber = :dayNumber")
     suspend fun getDayData(dayNumber: Int): DayData?

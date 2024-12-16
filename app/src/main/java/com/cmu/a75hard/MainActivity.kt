@@ -136,7 +136,8 @@ class MainActivity : ComponentActivity() {
                         ) {
                             BottomNavigationBar(
                                 navController = navController,
-                                currentRoute = currentDestination
+                                currentRoute = currentDestination,
+                                context = this@MainActivity
                             )
                         }
                     }
@@ -210,13 +211,16 @@ class MainActivity : ComponentActivity() {
                             composable("RankingScreen") {
                                 RankingScreen(navController)
                             }
-                            composable("weight") {
+                            composable("weight/{dayNumber}") { backStackEntry ->
+                                val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
                                 WeightScreen(
-                                    navController = navController,
                                     dayDataDao = dayDataDao,
-                                    dayNumber = 1
+                                    dayNumber = dayNumber,
+                                    navController = navController
                                 )
                             }
+
+
                         }
                     }
                 }

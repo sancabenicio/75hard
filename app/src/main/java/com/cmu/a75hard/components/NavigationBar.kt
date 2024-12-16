@@ -1,5 +1,6 @@
 package com.cmu.a75hard.components
 
+import android.content.Context
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -11,9 +12,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
+import androidx.compose.runtime.remember
+import com.cmu.a75hard.components.ChallengeProgressManager
 
 @Composable
-fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
+fun BottomNavigationBar(navController: NavController, currentRoute: String?, context: Context) {
+    val progressManager = remember { ChallengeProgressManager(context) }
+
+    val currentDay = progressManager.currentDay
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.background
     ) {
@@ -39,21 +45,15 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?) {
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_weight), contentDescription = stringResource(R.string.weight)) },
             label = { Text(stringResource(R.string.weight)) },
-            selected = currentRoute == "weight",
+            selected = currentRoute?.startsWith("weight") == true,
             onClick = {
-                if (currentRoute != "weight") {
-                    navController.navigate("weight") {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                // Navega para a rota passando o dayNumber correto
+                navController.navigate("weight/$currentDay") {
+                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
             },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.onSecondary,
-                selectedTextColor = MaterialTheme.colorScheme.onSecondary,
-                indicatorColor = MaterialTheme.colorScheme.surface
-            )
         )
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title)) },
