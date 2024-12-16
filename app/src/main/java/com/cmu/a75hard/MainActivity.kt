@@ -130,10 +130,7 @@ class MainActivity : ComponentActivity() {
                         val currentRoute by navController.currentBackStackEntryAsState()
                         val currentDestination = currentRoute?.destination?.route
 
-                        if (currentDestination in listOf(
-                                "accountPage", "dailyTasks/{dayNumber}", "weight/{dayNumber}"
-                            )//"dailyTasks"
-                        ) {
+                        if (currentDestination in listOf("accountPage", "dailyTasks/{dayNumber}", "weight")) {
                             BottomNavigationBar(
                                 navController = navController,
                                 currentRoute = currentDestination,
@@ -148,7 +145,7 @@ class MainActivity : ComponentActivity() {
                             startDestination = startDestination
                         ) {
                             composable("dailyTasks") {
-                                DailyTasksScreen(navController, dayDataDao)
+                                DailyTasksScreen(navController, dayDataDao, userDao)
                             }
                             composable("progressList") {
                                 ProgressListScreen(navController, dayDataDao)
@@ -172,7 +169,11 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("dailyTasks/{dayNumber}") { backStackEntry ->
                                 val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
-                                DailyTasksScreen(navController, dayDataDao)
+                                DailyTasksScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao, // Já existente
+                                    userDao = userDao        // Adicione o UserDao aqui
+                                )
                             }
                             composable("outdoorWorkout/{userId}/{dayNumber}") { backStackEntry ->
                                 val userId = backStackEntry.arguments?.getString("userId")?.toInt() ?: -1
@@ -211,15 +212,13 @@ class MainActivity : ComponentActivity() {
                             composable("RankingScreen") {
                                 RankingScreen(navController)
                             }
-                            composable("weight/{dayNumber}") { backStackEntry ->
-                                val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                            composable("weight") {
                                 WeightScreen(
                                     dayDataDao = dayDataDao,
-                                    dayNumber = dayNumber,
+                                    userDao = userDao,
                                     navController = navController
                                 )
                             }
-
 
                         }
                     }

@@ -27,11 +27,17 @@ import com.cmu.a75hard.model.DayData.WorkoutData
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.core.content.FileProvider
+import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.repository.DayDataRepository
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
+fun DailyTasksScreen(
+    navController: NavController,
+    dayDataDao: DayDataDao,
+    userDao: UserDao
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
@@ -44,6 +50,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     }
 
     val challengeProgressManager = remember { ChallengeProgressManager(context) }
+    val dayDataRepository = remember { DayDataRepository(dayDataDao, userDao) }
 
     var dayData by remember { mutableStateOf<DayData?>(null) }
     var showCameraDialog by remember { mutableStateOf(false) }
@@ -92,7 +99,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         val daysSinceStart = calculateDaysSinceStart(challengeProgressManager.startDate)
         val expectedDayNumber = daysSinceStart.toInt() + 1
 
-        val allTasksCompleted = checkAllTasksCompleted(dayDataDao, userId, expectedDayNumber)
+        val allTasksCompleted = dayDataRepository.areAllTasksCompletedForDays(userId, expectedDayNumber)
 
         if (allTasksCompleted) {
             challengeProgressManager.currentDay = expectedDayNumber
@@ -102,12 +109,13 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             }
         } else {
             challengeProgressManager.resetProgress()
-            dayDataDao.clearAllData()
+            dayDataRepository.clearAllData()
             challengeRestarted = true
         }
 
         val dayNumber = challengeProgressManager.currentDay
-        dayData = dayDataDao.getDayData(dayNumber) ?: DayData(dayNumber = dayNumber, userId = userId)
+        dayData = dayDataRepository.getDayDataForUser(dayNumber, userId)
+            ?: DayData(dayNumber = dayNumber, userId = userId)
     }
 
     val dayNumber = challengeProgressManager.currentDay
@@ -439,7 +447,7 @@ fun DailyTaskItem(
     }
 }
 
-private fun calculateDaysSinceStart(startDateMillis: Long): Long {
+fun calculateDaysSinceStart(startDateMillis: Long): Long {
     val currentMillis = System.currentTimeMillis()
     val difference = currentMillis - startDateMillis
     return TimeUnit.MILLISECONDS.toDays(difference)
