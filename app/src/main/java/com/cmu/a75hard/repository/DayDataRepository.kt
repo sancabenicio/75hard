@@ -1,6 +1,7 @@
 package com.cmu.a75hard.repository
 
 import android.content.Context
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.model.DayData.DayData
 import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.user.UserDao
@@ -148,7 +149,9 @@ class DayDataRepository(private val dayDataDao: DayDataDao, private val userDao:
     suspend fun fetchAndStoreDayDataFromFirestore(
         userId: Int,
         firestoreViewModel: FirestoreViewModel,
-        context: Context
+        context: Context,
+        challengeProgressManager: ChallengeProgressManager, // Adicionado
+        dayDataDao: DayDataDao // Adicionado
     ) {
         val userEmail = userDao.getEmailByUserId(userId) // Obter email do utilizador
 
@@ -171,6 +174,9 @@ class DayDataRepository(private val dayDataDao: DayDataDao, private val userDao:
                             dayDataDao.insertOrUpdateDayData(localDayData)
                         }
                         println("DayData loaded and stored locally for user $userEmail")
+
+                        // Ajustar startDate e currentDay após dados do Firestore serem carregados
+                        challengeProgressManager.adjustStartDateAndCurrentDayAfterFirestoreData(userId, dayDataDao)
                     }
                 } else {
                     println("Error fetching DayData for user $userEmail: $error")
@@ -187,6 +193,21 @@ class DayDataRepository(private val dayDataDao: DayDataDao, private val userDao:
             dayDataDao.updateDayCompletionStatus(dayNumber, true)
         }
     }
-    
 
+    suspend fun getAllWeightsForUser(userId: Int): List<Float> {
+        return withContext(Dispatchers.IO) {
+            dayDataDao.getAllDaysDataForUser(userId).mapNotNull { it.weight }
+        }
+    }
+
+    suspend fun getDailyWeightChangesForUser(userId: Int): List<Float> {
+        val weights = getAllWeightsForUser(userId)
+        return weights.zipWithNext { prev, current -> current - prev }
+    }
+
+    suspend fun getProgressUrlsForUser(userId: Int): List<DayDataDao.ProgressImage> {
+        return withContext(Dispatchers.IO) {
+            dayDataDao.getProgressUrlsForUser(userId)
+        }
+    }
 }

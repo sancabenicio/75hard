@@ -191,6 +191,9 @@ fun AccountPage(
                         // Chamar o método de logout no ViewModel
                         authViewModel.logout(navController.context)
 
+                        // Resetar o progresso do desafio para não herdar dados do utilizador anterior
+                        progressManager.resetProgress()
+
                         // Navegar para a tela de login
                         navController.navigate("loginScreen") {
                             popUpTo("loginScreen") { inclusive = true }

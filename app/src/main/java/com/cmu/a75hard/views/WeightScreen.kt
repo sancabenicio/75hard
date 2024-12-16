@@ -52,11 +52,12 @@ fun WeightScreen(
 
     LaunchedEffect(Unit) {
         if (userId != -1) {
-            challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+            // Remover a chamada de syncCurrentDayWithDatabase
+            // challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+
             currentDay.value = challengeProgressManager.currentDay
         }
     }
-
 
 
     Scaffold(
@@ -105,14 +106,14 @@ fun WeightScreen(
             // Gráfico de Histórico de Peso
             Text("History", fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
-            WeightHistoryChart(repository, reloadChart)
+            WeightHistoryChart(repository, userId, reloadChart)
 
             Spacer(modifier = Modifier.height(30.dp))
 
             // Gráfico de Mudança Diária
             Text("Daily Change", fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
-            WeightDailyChangeChart(repository, reloadChart)
+            WeightDailyChangeChart(repository, userId, reloadChart)
 
             if (showDialog) {
                 WeightInputDialog(
@@ -164,14 +165,16 @@ fun AddDataButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun WeightHistoryChart(repository: DayDataRepository, reload: Boolean) {
+fun WeightHistoryChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val weights = remember { mutableStateListOf<Entry>() }
 
     LaunchedEffect(reload) {
         weights.clear()
-        val weightList = repository.getAllWeights()
-        if (weightList.isNotEmpty()) {
-            weights.addAll(weightList.mapIndexed { index, value -> Entry(index.toFloat(), value) })
+        if (userId != -1) {
+            val weightList = repository.getAllWeightsForUser(userId)
+            if (weightList.isNotEmpty()) {
+                weights.addAll(weightList.mapIndexed { index, value -> Entry(index.toFloat(), value) })
+            }
         }
     }
 
@@ -206,17 +209,19 @@ fun WeightHistoryChart(repository: DayDataRepository, reload: Boolean) {
 }
 
 @Composable
-fun WeightDailyChangeChart(repository: DayDataRepository, reload: Boolean) {
+fun WeightDailyChangeChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val changes = remember { mutableStateListOf<BarEntry>() }
     val colors = remember { mutableStateListOf<Int>() }
 
     LaunchedEffect(reload) {
         changes.clear()
         colors.clear()
-        val changesList = repository.getDailyWeightChanges()
-        if (changesList.isNotEmpty()) {
-            changes.addAll(changesList.mapIndexed { index, value -> BarEntry(index.toFloat(), value) })
-            colors.addAll(changesList.map { if (it >= 0) android.graphics.Color.GREEN else android.graphics.Color.RED })
+        if (userId != -1) {
+            val changesList = repository.getDailyWeightChangesForUser(userId)
+            if (changesList.isNotEmpty()) {
+                changes.addAll(changesList.mapIndexed { index, value -> BarEntry(index.toFloat(), value) })
+                colors.addAll(changesList.map { if (it >= 0) android.graphics.Color.GREEN else android.graphics.Color.RED })
+            }
         }
     }
 

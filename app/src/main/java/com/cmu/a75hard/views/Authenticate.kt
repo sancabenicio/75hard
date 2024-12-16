@@ -51,18 +51,30 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
                 val database = MyDatabase.getDatabase(navController.context)
                 val dayDataDao = database.dayDataDao()
                 val firestoreViewModel = FirestoreViewModel()
-
-                // Busca dados do Firestore e armazena no banco local
                 val repository = DayDataRepository(dayDataDao, database.userDao())
-                repository.fetchAndStoreDayDataFromFirestore(userId, firestoreViewModel, navController.context)
-
-                // Atualiza o currentDay no ChallengeProgressManager
                 val challengeProgressManager = ChallengeProgressManager(navController.context)
-                challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
 
+                // Busca dados do Firestore e armazena no banco local, ajusta startDate/currentDay após isso.
+                repository.fetchAndStoreDayDataFromFirestore(
+                    userId = userId,
+                    firestoreViewModel = firestoreViewModel,
+                    context = navController.context,
+                    challengeProgressManager = challengeProgressManager,
+                    dayDataDao = dayDataDao
+                )
+
+                // Não chamamos mais syncCurrentDayWithDatabase aqui, pois o método acima já ajusta o currentDay.
+
+                // Navega para a tela de DailyTasks após o carregamento.
+                // Como o fetch do Firestore é assíncrono, idealmente deveríamos esperar sua conclusão.
+                // Uma opção simples (não ideal) é navegar após um pequeno delay ou quando tiver certeza
+                // de que o currentDay já foi ajustado. Para simplificar, iremos navegar diretamente,
+                // mas note que pode ser necessário melhorar esta lógica.
+                // Uma solução mais robusta envolveria retornar um callback ou usar um estado a partir do ViewModel.
+
+                // Aguarde um pouco para garantir o carregamento (Exemplo simples, não ideal):
+                kotlinx.coroutines.delay(500) // Espera meio segundo (0.5s) (isto é apenas exemplo)
                 println("DEBUG: Redirecting to day ${challengeProgressManager.currentDay}")
-
-                // Redireciona para a tela de DailyTasks com o dia correto
                 navController.navigate("dailyTasks/${challengeProgressManager.currentDay}")
             }
             is AuthState.Error -> { /* Exibe mensagem de erro */ }
@@ -70,12 +82,11 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
         }
     }
 
-
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        // Código de UI inalterado
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -170,7 +181,6 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
         }
     }
 }
-
 
 @Composable
 fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = viewModel()) {

@@ -94,7 +94,9 @@ fun DailyTasksScreen(
 
     LaunchedEffect(Unit) {
         if (userId != -1) {
-            challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+            // Remover a chamada de syncCurrentDayWithDatabase
+            // challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+
             dayData = dayDataRepository.getDayDataForUser(challengeProgressManager.currentDay, userId)
                 ?: DayData(dayNumber = challengeProgressManager.currentDay, userId = userId)
         }

@@ -86,6 +86,12 @@ class MainActivity : ComponentActivity() {
         val sharedPrefs = getSharedPreferences("user_session", Context.MODE_PRIVATE)
         val userId = sharedPrefs.getInt("userId", -1) // Obter o userId armazenado
 
+        val challengeProgressManager = ChallengeProgressManager(applicationContext)
+        if (userId != -1) {
+            // Recalcula o currentDay baseado no tempo, já que o desafio está em andamento
+            challengeProgressManager.updateCurrentDayFromTime()
+        }
+
         if (userId != -1) {
             val dayDataRepository = DayDataRepository(dayDataDao, userDao)
             CoroutineScope(Dispatchers.IO).launch {
