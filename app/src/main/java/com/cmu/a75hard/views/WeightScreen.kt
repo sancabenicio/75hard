@@ -25,6 +25,7 @@ import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.*
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -32,20 +33,17 @@ fun WeightScreen(dayDataDao: DayDataDao, dayNumber: Int, navController: NavContr
     val coroutineScope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
     var reloadChart by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    //val context = LocalContext.current
 
     Scaffold(
         bottomBar = {
             Column {
                 AddDataButton { showDialog = true }
-                BottomNavigationBar(
-                    navController = navController,
-                    currentRoute = "weight/$dayNumber",
-                    context = context
-                )
+
             }
         }
-    ) { paddingValues ->
+    )
+    { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -248,7 +246,7 @@ fun WeightInputDialog(
     dayDataDao: DayDataDao,
     dayNumber: Int,
     onDismiss: () -> Unit,
-    coroutineScope: kotlinx.coroutines.CoroutineScope
+    coroutineScope: CoroutineScope
 ) {
     var weight by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -259,7 +257,7 @@ fun WeightInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enter Today's Weight") },
+        title = { Text("Enter Weight for Day $dayNumber") },
         text = {
             OutlinedTextField(
                 value = weight,
@@ -272,14 +270,14 @@ fun WeightInputDialog(
                 val weightValue = weight.toFloatOrNull()
                 if (weightValue != null && userId != -1) {
                     coroutineScope.launch {
-                        // Busca o registro existente
+                        // Verifica se o registro do dia já existe
                         val existingDayData = dayDataDao.getDayDataForUser(dayNumber, userId)
 
                         if (existingDayData != null) {
-                            // Atualiza o peso para o dia e usuário
+                            // Atualiza o peso
                             dayDataDao.updateWeightForDay(dayNumber, weightValue)
                         } else {
-                            // Insere novo registro
+                            // Insere novos dados para o dia
                             dayDataDao.insertOrUpdateDayData(
                                 DayData(
                                     dayNumber = dayNumber,

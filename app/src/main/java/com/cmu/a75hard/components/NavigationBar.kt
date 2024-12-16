@@ -26,14 +26,14 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?, con
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_today), contentDescription = stringResource(R.string.today)) },
             label = { Text(stringResource(R.string.today)) },
-            selected = currentRoute == "dailyTasks",
+            selected = currentRoute?.startsWith("dailyTasks") == true,
+            //selected = currentRoute == "dailyTasks",
             onClick = {
-                if (currentRoute != "dailyTasks") {
-                    navController.navigate("dailyTasks") {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                // Navega para a rota passando o dayNumber correto
+                navController.navigate("dailyTasks/$currentDay") {
+                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
             },
             colors = NavigationBarItemDefaults.colors(
@@ -54,6 +54,11 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?, con
                     restoreState = true
                 }
             },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                selectedTextColor = MaterialTheme.colorScheme.onSecondary,
+                indicatorColor = MaterialTheme.colorScheme.surface
+            )
         )
         NavigationBarItem(
             icon = { Icon(painter = painterResource(id = R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title)) },

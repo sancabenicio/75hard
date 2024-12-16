@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
 
             // Determina a tela inicial com base no estado de autenticação
             val startDestination = if (authViewModel.isUserLoggedIn(applicationContext)) {
-                "dailyTasks"
+                "dailyTasks/{dayNumber}"
             } else {
                 "loginScreen"
             }
@@ -131,8 +131,8 @@ class MainActivity : ComponentActivity() {
                         val currentDestination = currentRoute?.destination?.route
 
                         if (currentDestination in listOf(
-                                "accountPage", "dailyTasks", "dailyTasks/{dayNumber}", "weight"
-                            )
+                                "accountPage", "dailyTasks/{dayNumber}", "weight/{dayNumber}"
+                            )//"dailyTasks"
                         ) {
                             BottomNavigationBar(
                                 navController = navController,

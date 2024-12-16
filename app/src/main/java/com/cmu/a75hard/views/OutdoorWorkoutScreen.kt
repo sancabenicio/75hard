@@ -10,6 +10,7 @@ import android.hardware.SensorManager
 import android.os.Looper
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
-
+import androidx.compose.ui.res.stringResource
 
 
 @SuppressLint("MissingPermission")
@@ -74,6 +75,10 @@ fun OutdoorWorkoutScreen(
     val heartRate by viewModel.heartRate
     val acceleration by viewModel.acceleration
     val path = viewModel.path
+
+    // Warm-Up Strings
+    val preRunWarmupStr = stringResource(R.string.pre_run_warmup)
+    val preventInjuryStr = stringResource(R.string.prevent_injury)
 
     // Configuração do GPS
     val locationRequest = LocationRequest.create().apply {
@@ -226,6 +231,9 @@ fun OutdoorWorkoutScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            WarmUpButton(navController, preRunWarmupStr, preventInjuryStr)
         }
     ) { innerPadding ->
         Column(
@@ -324,5 +332,37 @@ fun calibrateStepThreshold(data: List<Double>): Double {
     val validData = data.filter { it > 1.0 }
     val averageAcceleration = if (validData.isNotEmpty()) validData.average() else 1.5
     return averageAcceleration * 1.2 // Adicionar margem de segurança
+}
+
+@Composable
+fun WarmUpButton(navController: NavController, title: String, subtitle: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(16.dp)
+            .clickable { navController.navigate("warmUp") },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_exercise),
+            contentDescription = title,
+            modifier = Modifier.size(24.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Column {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
 }
 
