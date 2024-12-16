@@ -27,6 +27,9 @@ import com.cmu.a75hard.model.DayData.WorkoutData
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +53,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     var challengeRestarted by remember { mutableStateOf(false) }
     var challengeCompleted by remember { mutableStateOf(false) }
     var currentPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var showCameraX by remember { mutableStateOf(false) }
 
     val (cameraLauncher, galleryLauncher) = rememberCameraAndGalleryLaunchers(
         context = context,
@@ -274,9 +278,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                             }
                         },
                         onCameraClick = {
-                            if (!dayCompleted) {
-                                showCameraDialog = true
-                            }
+                            navController.navigate("cameraXScreen/$dayNumber/$userId")
                         },
                         onToggle = { completed ->
                             if (!dayCompleted) {
@@ -301,32 +303,27 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             }
         }
     }
-
-    if (showCameraDialog) {
-        AlertDialog(
-            onDismissRequest = { showCameraDialog = false },
-            title = { Text(progressPictureTitle) },
-            text = { Text(chooseProgressPhotoOption) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showCameraDialog = false
-                    openCamera(context, cameraLauncher) { uri ->
-                        currentPhotoUri = uri
+    if (showCameraX) {
+        dayData?.let { currentDayData ->
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.getLiveData<String>("capturedImageUri")
+                ?.observe(LocalLifecycleOwner.current) { uriString ->
+                    uriString?.let { uri ->
+                        scope.launch {
+                            withContext(Dispatchers.Main) {
+                                val updatedData = currentDayData.copy(progressPictureUrl = uri)
+                                dayDataDao.insertDayData(updatedData)
+                                dayData = updatedData
+                            }
+                        }
                     }
-                }) {
-                    Text(takeAPhoto)
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showCameraDialog = false
-                    openGallery(galleryLauncher)
-                }) {
-                    Text(chooseFromGallery)
-                }
-            }
-        )
+
+            navController.navigate("cameraXScreen/${currentDayData.dayNumber}/${currentDayData.userId}")
+        }
     }
+
 
     if (challengeRestarted) {
         AlertDialog(
