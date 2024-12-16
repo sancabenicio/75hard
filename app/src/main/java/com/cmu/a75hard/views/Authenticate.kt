@@ -40,7 +40,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
                 val userId = (authState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks")
+                navController.navigate("dailyTasks/{dayNumber}")
             }
             is AuthState.Error -> { /* Mensagem de erro já será exibida abaixo */ }
             else -> Unit
@@ -168,7 +168,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                 val userId = (registerState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks")
+                navController.navigate("dailyTasks/{dayNumber}")
             }
             is AuthState.Error -> { /* Mensagem de erro gerenciada abaixo */ }
             else -> Unit

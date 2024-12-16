@@ -61,7 +61,7 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
             TopAppBar(
                 title = { Text(selectDayStr) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.navigate("dailyTasks") }) {
+                    IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back),
                             contentDescription = backStr
