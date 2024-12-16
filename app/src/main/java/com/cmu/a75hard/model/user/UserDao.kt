@@ -30,4 +30,8 @@ interface UserDao {
     @androidx.room.Transaction
     @Query("SELECT * FROM User_table WHERE userId = :userId")
     suspend fun getUserWithDayData(userId: Int): UserWithDayData?
+
+    @Query("SELECT email FROM User_table WHERE userId = :userId LIMIT 1")
+    suspend fun getEmailByUserId(userId: Int): String?
+
 }

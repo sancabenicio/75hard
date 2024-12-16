@@ -1,9 +1,14 @@
 package com.cmu.a75hard.repository
 
+import android.content.Context
 import com.cmu.a75hard.model.DayData.DayData
 import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.utils.isInternetAvailable
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DayDataRepository(private val dayDataDao: DayDataDao, private val userDao: UserDao) {
@@ -117,5 +122,71 @@ class DayDataRepository(private val dayDataDao: DayDataDao, private val userDao:
                 dayData.outdoorWorkout != null
     }
 
+    suspend fun syncDayDataToFirestore(userId: Int, firestoreViewModel: FirestoreViewModel, context: Context) {
+        if (isInternetAvailable(context)) {
+            val userEmail = userDao.getEmailByUserId(userId) // Obter email do utilizador
+
+            if (userEmail != null) {
+                val userDayData = dayDataDao.getAllDaysDataForUser(userId) // Filtra apenas dados do userId
+                for (dayData in userDayData) {
+                    firestoreViewModel.saveDayDataToFirestore(dayData, userEmail) { success, error ->
+                        if (success) {
+                            println("Day ${dayData.dayNumber} synchronized successfully for user $userEmail!")
+                        } else {
+                            println("Failed to sync day ${dayData.dayNumber} for user $userEmail: $error")
+                        }
+                    }
+                }
+            } else {
+                println("Error: Email not found for userId $userId")
+            }
+        } else {
+            println("No internet connection. Cannot sync data for userId $userId.")
+        }
+    }
+
+    suspend fun fetchAndStoreDayDataFromFirestore(
+        userId: Int,
+        firestoreViewModel: FirestoreViewModel,
+        context: Context
+    ) {
+        val userEmail = userDao.getEmailByUserId(userId) // Obter email do utilizador
+
+        if (userEmail != null && isInternetAvailable(context)) {
+            firestoreViewModel.getDayDataFromFirestore(userEmail) { dayDataList, error ->
+                if (dayDataList != null) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        for (dayData in dayDataList) {
+                            // Calcular isCompleted com base nas tarefas feitas
+                            val isCompleted = dayData.diet &&
+                                    dayData.reading &&
+                                    dayData.waterIntake >= 3.7 &&
+                                    dayData.progressPictureUrl != null &&
+                                    dayData.noAlcohol &&
+                                    dayData.indoorWorkout != null &&
+                                    dayData.outdoorWorkout != null
+
+                            // Atualizar o objeto DayData com o userId e isCompleted
+                            val localDayData = dayData.copy(userId = userId, isCompleted = isCompleted)
+                            dayDataDao.insertOrUpdateDayData(localDayData)
+                        }
+                        println("DayData loaded and stored locally for user $userEmail")
+                    }
+                } else {
+                    println("Error fetching DayData for user $userEmail: $error")
+                }
+            }
+        } else {
+            println("Error: Email not found or no internet connection for userId $userId")
+        }
+    }
+
+
+    suspend fun markDayAsCompleted(dayNumber: Int, userId: Int) {
+        withContext(Dispatchers.IO) {
+            dayDataDao.updateDayCompletionStatus(dayNumber, true)
+        }
+    }
+    
 
 }

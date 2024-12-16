@@ -43,15 +43,21 @@ fun WeightScreen(
     var reloadChart by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
+    // Obter o userId das SharedPreferences
+    val sharedPrefs = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+    val userId = sharedPrefs.getInt("userId", -1)
 
     val challengeProgressManager = remember { ChallengeProgressManager(context) }
     val currentDay = remember { mutableStateOf(challengeProgressManager.currentDay) }
 
-    // Recalcular o dia sempre que o WeightScreen for recomposto
     LaunchedEffect(Unit) {
-        val daysSinceStart = calculateDaysSinceStart(challengeProgressManager.startDate)
-        currentDay.value = daysSinceStart.toInt() + 1
+        if (userId != -1) {
+            challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+            currentDay.value = challengeProgressManager.currentDay
+        }
     }
+
+
 
     Scaffold(
         bottomBar = {

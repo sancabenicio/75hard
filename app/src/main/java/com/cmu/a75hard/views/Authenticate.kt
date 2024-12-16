@@ -19,8 +19,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
+import com.cmu.a75hard.components.ChallengeProgressManager
+import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.repository.DayDataRepository
 import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.AuthState
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 val customFont = FontFamily(
     Font(R.font.sport_font)
@@ -32,6 +38,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
 
     val email = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    val context = navController.context
 
     // Handle state changes
     LaunchedEffect(authState) {
@@ -40,12 +47,30 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
                 val userId = (authState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks/{dayNumber}")
+
+                val database = MyDatabase.getDatabase(navController.context)
+                val dayDataDao = database.dayDataDao()
+                val firestoreViewModel = FirestoreViewModel()
+
+                // Busca dados do Firestore e armazena no banco local
+                val repository = DayDataRepository(dayDataDao, database.userDao())
+                repository.fetchAndStoreDayDataFromFirestore(userId, firestoreViewModel, navController.context)
+
+                // Atualiza o currentDay no ChallengeProgressManager
+                val challengeProgressManager = ChallengeProgressManager(navController.context)
+                challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+
+                println("DEBUG: Redirecting to day ${challengeProgressManager.currentDay}")
+
+                // Redireciona para a tela de DailyTasks com o dia correto
+                navController.navigate("dailyTasks/${challengeProgressManager.currentDay}")
             }
-            is AuthState.Error -> { /* Mensagem de erro já será exibida abaixo */ }
+            is AuthState.Error -> { /* Exibe mensagem de erro */ }
             else -> Unit
         }
     }
+
+
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -126,7 +151,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
             ) {
                 Button(
                     onClick = {
-                        authViewModel.login(email.value, password.value, navController.context)
+                        authViewModel.login(email.value, password.value, context)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -145,8 +170,6 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
         }
     }
 }
-
-
 
 
 @Composable
@@ -168,7 +191,9 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                 val userId = (registerState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks/{dayNumber}")
+
+                // Substitua {dayNumber} por um valor real, como 1
+                navController.navigate("dailyTasks/1") // Use o número real apropriado
             }
             is AuthState.Error -> { /* Mensagem de erro gerenciada abaixo */ }
             else -> Unit

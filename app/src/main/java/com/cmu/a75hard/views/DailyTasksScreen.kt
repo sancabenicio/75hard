@@ -91,31 +91,13 @@ fun DailyTasksScreen(
         }
     )
 
+
     LaunchedEffect(Unit) {
-        if (!challengeProgressManager.isChallengeStarted()) {
-            challengeProgressManager.resetProgress()
+        if (userId != -1) {
+            challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+            dayData = dayDataRepository.getDayDataForUser(challengeProgressManager.currentDay, userId)
+                ?: DayData(dayNumber = challengeProgressManager.currentDay, userId = userId)
         }
-
-        val daysSinceStart = calculateDaysSinceStart(challengeProgressManager.startDate)
-        val expectedDayNumber = daysSinceStart.toInt() + 1
-
-        val allTasksCompleted = dayDataRepository.areAllTasksCompletedForDays(userId, expectedDayNumber)
-
-        if (allTasksCompleted) {
-            challengeProgressManager.currentDay = expectedDayNumber
-            if (challengeProgressManager.currentDay > 75) {
-                challengeCompleted = true
-                challengeProgressManager.resetProgress()
-            }
-        } else {
-            challengeProgressManager.resetProgress()
-            dayDataRepository.clearAllData()
-            challengeRestarted = true
-        }
-
-        val dayNumber = challengeProgressManager.currentDay
-        dayData = dayDataRepository.getDayDataForUser(dayNumber, userId)
-            ?: DayData(dayNumber = dayNumber, userId = userId)
     }
 
     val dayNumber = challengeProgressManager.currentDay

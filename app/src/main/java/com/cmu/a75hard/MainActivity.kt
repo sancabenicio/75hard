@@ -22,9 +22,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.repository.DayDataRepository
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.utils.LanguagePreferences
 import com.cmu.a75hard.utils.LocaleManager
@@ -33,6 +35,9 @@ import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -76,6 +81,19 @@ class MainActivity : ComponentActivity() {
         dayDataDao = database.dayDataDao()
         userDao = database.userDao()
 
+        val firestoreViewModel = FirestoreViewModel() // Inicializa o FirestoreViewModel
+
+        val sharedPrefs = getSharedPreferences("user_session", Context.MODE_PRIVATE)
+        val userId = sharedPrefs.getInt("userId", -1) // Obter o userId armazenado
+
+        if (userId != -1) {
+            val dayDataRepository = DayDataRepository(dayDataDao, userDao)
+            CoroutineScope(Dispatchers.IO).launch {
+                dayDataRepository.syncDayDataToFirestore(userId, firestoreViewModel, this@MainActivity)
+            }
+        }
+
+
         // Verifica se é a primeira execução
         val isFirstLaunch = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
             .getBoolean("is_first_launch", true)
@@ -116,10 +134,12 @@ class MainActivity : ComponentActivity() {
             val firestoreViewModel = provideFirestoreViewModel()
             val authViewModel = provideAuthViewModel(userDao, firestoreViewModel)
             val navController = rememberNavController()
+            val progressManager = ChallengeProgressManager(applicationContext) // Inicialize o ProgressManager
+            val currentDay = progressManager.currentDay
 
             // Determina a tela inicial com base no estado de autenticação
             val startDestination = if (authViewModel.isUserLoggedIn(applicationContext)) {
-                "dailyTasks/{dayNumber}"
+                "dailyTasks/$currentDay"
             } else {
                 "loginScreen"
             }

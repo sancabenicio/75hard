@@ -2,6 +2,9 @@ package com.cmu.a75hard.components
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.cmu.a75hard.model.DayData.DayDataDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class ChallengeProgressManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("challenge_prefs", Context.MODE_PRIVATE)
@@ -31,4 +34,16 @@ class ChallengeProgressManager(context: Context) {
     var isNotificationsEnabled: Boolean
         get() = notificationPrefs.getBoolean("notifications_enabled", false)
         set(enabled) = notificationPrefs.edit().putBoolean("notifications_enabled", enabled).apply()
+
+    /**
+     * Sincroniza o dia atual com base nos dados armazenados no banco local.
+     * Calcula o último dia completado e ajusta o `currentDay` para o próximo dia.
+     */
+    suspend fun syncCurrentDayWithDatabase(userId: Int, dayDataDao: DayDataDao) {
+        withContext(Dispatchers.IO) {
+            val lastCompletedDay = dayDataDao.getLastCompletedDay(userId) ?: 0
+            currentDay = lastCompletedDay + 1
+            println("DEBUG: Synced current day with database. Last completed day: $lastCompletedDay, Current day: $currentDay")
+        }
+    }
 }
