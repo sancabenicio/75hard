@@ -191,7 +191,11 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable("daySelector") {
-                                DaySelectorScreen(navController, dayDataDao)
+                                DaySelectorScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao,
+                                    userId = userId
+                                )
                             }
                             composable("dailyTasks/{dayNumber}") { backStackEntry ->
                                 val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
@@ -236,7 +240,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             composable("RankingScreen") {
-                                RankingScreen(navController)
+                                RankingScreen(navController, firestoreViewModel)
                             }
                             composable("weight") {
                                 WeightScreen(

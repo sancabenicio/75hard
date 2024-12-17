@@ -380,15 +380,19 @@ fun CategoryDialog(
 fun RecipeCard(navController: NavController, meal: Meal) {
     Card(
         shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiary, // Fundo do card
+            contentColor = MaterialTheme.colorScheme.primary // Cor do texto
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(100.dp) // Mantém a altura compacta
+            .height(100.dp) // Altura fixa do card
             .clickable { navController.navigate("RecipeDetailsScreen/${meal.idMeal}") }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp) // Adicionamos padding para deixar o layout mais espaçado
+                .padding(8.dp) // Espaçamento interno
         ) {
             // Imagem da receita
             Image(
@@ -396,28 +400,31 @@ fun RecipeCard(navController: NavController, meal: Meal) {
                 contentDescription = stringResource(id = R.string.image_unavailable),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(84.dp) // Diminuímos o tamanho da imagem
-                    .clip(RoundedCornerShape(12.dp)) // Mantivemos os cantos arredondados
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp)) // Bordas arredondadas na imagem
             )
 
             // Título da receita, centralizado verticalmente
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 12.dp), // Espaçamento entre a imagem e o texto
-                contentAlignment = Alignment.CenterStart // Centraliza verticalmente e alinha à esquerda
+                    .padding(start = 12.dp), // Espaçamento entre imagem e texto
+                contentAlignment = Alignment.CenterStart // Centraliza verticalmente
             ) {
                 Text(
                     text = meal.strMeal,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2, // Limita a no máximo 2 linhas
-                    overflow = TextOverflow.Ellipsis // Adiciona "..." caso ultrapasse 2 linhas
+                    color = MaterialTheme.colorScheme.onSurface, // Cor do texto contrastante com o fundo
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis // "..." caso o texto ultrapasse 2 linhas
                 )
             }
         }
     }
 }
+
+
 
 fun checkInternetConnection(context: Context): Boolean {
     val connectivityManager =

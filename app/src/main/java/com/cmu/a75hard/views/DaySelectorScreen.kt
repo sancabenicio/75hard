@@ -17,11 +17,13 @@ import androidx.navigation.NavController
 import com.cmu.a75hard.R
 import com.cmu.a75hard.model.DayData.DayData
 import com.cmu.a75hard.model.DayData.DayDataDao
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
+fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao, userId: Int) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -30,17 +32,20 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val selectDayStr = stringResource(R.string.select_day)
     val backStr = stringResource(R.string.back)
 
+    // LaunchedEffect para carregar apenas os dados do usuário autenticado
     LaunchedEffect(Unit) {
         coroutineScope.launch {
             daysData.clear()
-            daysData.addAll(dayDataDao.getAllDaysData())
+            // Consulta a base de dados em uma thread de background
+            val data = withContext(Dispatchers.IO) {
+                dayDataDao.getAllDaysDataForUser(userId)
+            }
+            daysData.addAll(data)
 
+            // Determina o último dia concluído
             for (day in daysData) {
                 if (day.isCompleted) {
                     lastCompletedDay = day.dayNumber
-                } else {
-                    // Agora não fazemos mais nada se o dia não está completo.
-                    // Apenas seguimos em frente.
                 }
             }
         }
@@ -61,6 +66,7 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
             )
         }
     ) { paddingValues ->
+        // Grelha de dias
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
             contentPadding = paddingValues,

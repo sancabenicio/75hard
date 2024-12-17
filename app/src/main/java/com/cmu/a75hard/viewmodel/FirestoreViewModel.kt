@@ -162,9 +162,6 @@ class FirestoreViewModel : ViewModel() {
             }
     }
 
-
-
-
     fun mapWorkoutData(workoutMap: Map<String, Any>?): WorkoutData? {
         return workoutMap?.let {
             WorkoutData(
@@ -181,6 +178,30 @@ class FirestoreViewModel : ViewModel() {
     }
 
 
+    fun getAllUsersFromFirestore(onComplete: (List<User>?, String?) -> Unit) {
+        firestore.collection("users")
+            .get()
+            .addOnSuccessListener { result ->
+                val userList = mutableListOf<User>()
+                for (document in result) {
+                    val user = User(
+                        firstName = document.getString("firstName") ?: "",
+                        lastName = document.getString("lastName") ?: "",
+                        email = document.getString("email") ?: "",
+                        address = document.getString("address") ?: "",
+                        city = document.getString("city") ?: "",
+                        height = document.getLong("height")?.toInt() ?: 0,
+                        weightLost = document.getDouble("weightLost")?.toFloat() ?: 0.0f,
+                        password = "" // Senha não retornada
+                    )
+                    userList.add(user)
+                }
+                onComplete(userList, null)
+            }
+            .addOnFailureListener { exception ->
+                onComplete(null, exception.message)
+            }
+    }
 
 
 }
