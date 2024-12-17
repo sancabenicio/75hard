@@ -25,8 +25,9 @@ import kotlinx.coroutines.launch
 fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
-    var resetProgress by remember { mutableStateOf(false) }
+    var resetProgressDialog by remember { mutableStateOf(false) }
     var lastCompletedDay by remember { mutableStateOf(0) }
+    var progressChecked by remember { mutableStateOf(false) } // Verifica progresso apenas uma vez
 
     val selectDayStr = stringResource(R.string.select_day)
     val backStr = stringResource(R.string.back)
@@ -34,24 +35,20 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val progressResetMessageStr = stringResource(R.string.progress_reset_message)
     val okStr = stringResource(R.string.ok)
 
+    // Carrega os dados e identifica o último dia completado
     LaunchedEffect(Unit) {
-        coroutineScope.launch {
-            daysData.clear()
-            daysData.addAll(dayDataDao.getAllDaysData())
+        if (!progressChecked) {
+            coroutineScope.launch {
+                daysData.clear()
+                daysData.addAll(dayDataDao.getAllDaysData())
 
-            for (day in daysData) {
-                // Aqui usamos o campo isCompleted do dayData
-                if (!day.isCompleted) {
-                    // Caso algum dia anterior não esteja completo,
-                    // significa que o progresso foi quebrado.
-                    resetProgress = true
-                    resetAllDays(dayDataDao)
-                    daysData.clear()
-                    daysData.addAll(dayDataDao.getAllDaysData())
-                    lastCompletedDay = 0
-                    break
+                for (day in daysData) {
+                    if (!day.isCompleted) {
+                        break
+                    }
+                    lastCompletedDay = day.dayNumber
                 }
-                lastCompletedDay = day.dayNumber
+                progressChecked = true
             }
         }
     }
@@ -81,22 +78,22 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 val dayData = daysData.find { it.dayNumber == dayNumber }
                 val isCompleted = dayData?.isCompleted == true
 
-                // Lógica de habilitação do clique:
-                // - Dias anteriores (<= lastCompletedDay) estão completos e podem ser consultados (readOnly).
-                // - O dia atual é lastCompletedDay + 1, pode ser acessado em modo edição (readOnly = false).
-                // - Dias futuros > lastCompletedDay + 1 não podem ser acessados.
-                val canClick = dayNumber <= lastCompletedDay + 1
+                // Somente o dia atual (lastCompletedDay + 1) é clicável
+                val isCurrentDay = dayNumber == lastCompletedDay + 1
 
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .padding(4.dp)
-                        .background(if (isCompleted) Color.Black else Color.LightGray)
-                        .clickable(enabled = canClick) {
-                            if (canClick) {
-                                val readOnly = if (dayNumber <= lastCompletedDay) "true" else "false"
-                                navController.navigate("dailyTasks/$dayNumber?readOnly=$readOnly")
+                        .background(
+                            when {
+                                isCompleted -> Color.Black // Dias completados
+                                isCurrentDay -> Color.Yellow // Dia atual (destacado)
+                                else -> Color.LightGray // Outros dias
                             }
+                        )
+                        .clickable(enabled = isCurrentDay) {
+                            navController.navigate("dailyTasks/$dayNumber?readOnly=false")
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -111,14 +108,27 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
     }
 
-    if (resetProgress) {
+    if (resetProgressDialog) {
         AlertDialog(
-            onDismissRequest = { resetProgress = false },
+            onDismissRequest = { resetProgressDialog = false },
             title = { Text(progressResetStr) },
             text = { Text(progressResetMessageStr) },
             confirmButton = {
-                Button(onClick = { resetProgress = false }) {
+                Button(onClick = {
+                    resetProgressDialog = false
+                    coroutineScope.launch {
+                        resetAllDays(dayDataDao)
+                        daysData.clear()
+                        daysData.addAll(dayDataDao.getAllDaysData())
+                        lastCompletedDay = 0
+                    }
+                }) {
                     Text(okStr)
+                }
+            },
+            dismissButton = {
+                Button(onClick = { resetProgressDialog = false }) {
+                    Text(backStr)
                 }
             }
         )

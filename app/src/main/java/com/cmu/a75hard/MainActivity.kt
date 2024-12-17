@@ -33,6 +33,9 @@ import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.FirestoreViewModel
 import com.cmu.a75hard.views.*
 import com.cmu.a75hard.workers.ScheduleReminder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -219,8 +222,18 @@ class MainActivity : ComponentActivity() {
                                     navController = navController
                                 )
                             }
+                            composable("cameraXScreen/{dayNumber}/{userId}") { backStackEntry ->
+                                val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                                val userId = backStackEntry.arguments?.getString("userId")?.toInt() ?: -1
 
-
+                                CameraXScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao,
+                                    dayNumber = dayNumber,
+                                    userId = userId,
+                                    onClose = { navController.popBackStack() }
+                                )
+                            }
                         }
                     }
                 }
