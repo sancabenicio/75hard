@@ -24,18 +24,16 @@ import kotlinx.coroutines.launch
 fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
+
     var lastCompletedDay by remember { mutableStateOf(0) }
-    var progressChecked by remember { mutableStateOf(false) } // Verifica progresso apenas uma vez
 
     val selectDayStr = stringResource(R.string.select_day)
     val backStr = stringResource(R.string.back)
 
-    // Carrega os dados e identifica o último dia completado
     LaunchedEffect(Unit) {
-        if (!progressChecked) {
-            coroutineScope.launch {
-                daysData.clear()
-                daysData.addAll(dayDataDao.getAllDaysData())
+        coroutineScope.launch {
+            daysData.clear()
+            daysData.addAll(dayDataDao.getAllDaysData())
 
             for (day in daysData) {
                 if (day.isCompleted) {
