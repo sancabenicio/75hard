@@ -155,4 +155,5 @@
     <string name="daily_change">Alteração Diária</string>
     <string name="not_enough_data_for_daily_change">Não há dados suficientes para calcular a alteração diária.</string>
     <string name="enter_weight_for_day">Introduza o peso para o Dia %1$d</string>
+    <string name="no_internet_local_login">Não foi possível conectar ao servidor. Faça login com suas credenciais locais</string>
 </resources>

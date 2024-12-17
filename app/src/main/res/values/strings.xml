@@ -155,5 +155,6 @@
     <string name="daily_change">Daily Change</string>
     <string name="not_enough_data_for_daily_change">There is not enough data to calculate the daily change</string>
     <string name="enter_weight_for_day">Enter Weight for Day %1$d</string>
+    <string name="no_internet_local_login">Unable to connect to the server. Log in with your local credentials</string>
 
 </resources>

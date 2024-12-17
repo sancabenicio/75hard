@@ -97,7 +97,7 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
                     Text(
                         text = String.format(dayFormatStr, progressImage.dayNumber),
                         fontSize = 16.sp,
-                        color = Color.Black
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }

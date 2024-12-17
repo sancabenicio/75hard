@@ -55,6 +55,7 @@ interface DayDataDao {
     @Query("SELECT MAX(dayNumber) FROM day_data WHERE userId = :userId AND isCompleted = 1")
     suspend fun getLastCompletedDay(userId: Int): Int?
 
+
     // Classe de suporte para armazenar dia e URL
     data class ProgressImage(
         val dayNumber: Int,

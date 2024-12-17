@@ -77,4 +77,6 @@ class ChallengeProgressManager(context: Context) {
         val daysPassed = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - startDate).toInt() + 1
         currentDay = daysPassed
     }
+
+
 }
