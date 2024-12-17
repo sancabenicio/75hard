@@ -202,8 +202,18 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
 
-                // Substitua {dayNumber} por um valor real, como 1
-                navController.navigate("dailyTasks/1") // Use o número real apropriado
+                // Inicializa o ChallengeProgressManager
+                val challengeProgressManager = ChallengeProgressManager(navController.context)
+                // Se o desafio ainda não começou, iniciamos agora
+                if (!challengeProgressManager.isChallengeStarted()) {
+                    challengeProgressManager.resetProgress()
+                    // Agora currentDay = 1 e startDate = System.currentTimeMillis()
+                }
+
+                // Redireciona para o dailyTasks/1
+                navController.navigate("dailyTasks/1") {
+                    popUpTo("loginScreen") { inclusive = true }
+                }
             }
             is AuthState.Error -> { /* Mensagem de erro gerenciada abaixo */ }
             else -> Unit
@@ -241,7 +251,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = lastName.value,
                     onValueChange = {
                         lastName.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.last_name)) },
                     modifier = Modifier
@@ -253,7 +263,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = email.value,
                     onValueChange = {
                         email.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.email)) },
                     modifier = Modifier
@@ -265,7 +275,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = address.value,
                     onValueChange = {
                         address.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.address)) },
                     modifier = Modifier
@@ -277,7 +287,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = city.value,
                     onValueChange = {
                         city.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier
@@ -289,7 +299,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = height.value,
                     onValueChange = {
                         height.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.height_cm)) },
                     modifier = Modifier
@@ -301,7 +311,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = password.value,
                     onValueChange = {
                         password.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.password)) },
                     visualTransformation = PasswordVisualTransformation(),

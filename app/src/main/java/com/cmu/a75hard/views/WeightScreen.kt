@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,7 +37,6 @@ fun WeightScreen(
     userDao: UserDao,
     navController: NavController
 ) {
-
     val repository = remember { DayDataRepository(dayDataDao, userDao) }
     val coroutineScope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
@@ -52,23 +52,17 @@ fun WeightScreen(
 
     LaunchedEffect(Unit) {
         if (userId != -1) {
-            // Remover a chamada de syncCurrentDayWithDatabase
-            // challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
-
             currentDay.value = challengeProgressManager.currentDay
         }
     }
-
 
     Scaffold(
         bottomBar = {
             Column {
                 AddDataButton { showDialog = true }
-
             }
         }
-    )
-    { paddingValues ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -82,20 +76,20 @@ fun WeightScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Weight", fontSize = 24.sp)
+                Text(stringResource(R.string.weight), fontSize = 24.sp)
                 Row {
                     // Botão de Dieta
                     IconButton(onClick = { navController.navigate("recipeListScreen") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_diet),
-                            contentDescription = "Recipes"
+                            contentDescription = stringResource(R.string.recipes)
                         )
                     }
                     // Botão de Ranking
                     IconButton(onClick = { navController.navigate("RankingScreen") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_trophy),
-                            contentDescription = "Ranking"
+                            contentDescription = stringResource(R.string.ranking)
                         )
                     }
                 }
@@ -104,14 +98,14 @@ fun WeightScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Gráfico de Histórico de Peso
-            Text("History", fontSize = 18.sp)
+            Text(stringResource(R.string.history), fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
             WeightHistoryChart(repository, userId, reloadChart)
 
             Spacer(modifier = Modifier.height(30.dp))
 
             // Gráfico de Mudança Diária
-            Text("Daily Change", fontSize = 18.sp)
+            Text(stringResource(R.string.daily_change), fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
             WeightDailyChangeChart(repository, userId, reloadChart)
 
@@ -130,7 +124,6 @@ fun WeightScreen(
     }
 }
 
-
 @Composable
 fun AddDataButton(onClick: () -> Unit) {
     Box(
@@ -145,7 +138,7 @@ fun AddDataButton(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "Add Data", color = Color.White, fontSize = 16.sp)
+            Text(text = stringResource(R.string.add_data), color = Color.White, fontSize = 16.sp)
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -155,7 +148,7 @@ fun AddDataButton(onClick: () -> Unit) {
                 IconButton(onClick = onClick) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
+                        contentDescription = stringResource(R.string.add_data),
                         tint = Color.Black
                     )
                 }
@@ -167,6 +160,7 @@ fun AddDataButton(onClick: () -> Unit) {
 @Composable
 fun WeightHistoryChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val weights = remember { mutableStateListOf<Entry>() }
+    val isDarkTheme = MaterialTheme.colorScheme.background == Color(0xFF121212) // Detecção do tema escuro
 
     LaunchedEffect(reload) {
         weights.clear()
@@ -182,21 +176,35 @@ fun WeightHistoryChart(repository: DayDataRepository, userId: Int, reload: Boole
         AndroidView(
             factory = { ctx: Context ->
                 LineChart(ctx).apply {
-                    val dataSet = LineDataSet(weights, "Weight History").apply {
-                        color = android.graphics.Color.DKGRAY
-                        valueTextSize = 12f
+                    val dataSet = LineDataSet(weights, ctx.getString(R.string.weight)).apply {
+                        color = if (isDarkTheme) android.graphics.Color.LTGRAY else android.graphics.Color.DKGRAY
+                        valueTextColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                         setDrawCircles(true)
-                        setDrawValues(false)
+                        setDrawValues(true)
                         setDrawFilled(true)
                         mode = LineDataSet.Mode.CUBIC_BEZIER
-                        fillColor = android.graphics.Color.LTGRAY
+                        fillColor = if (isDarkTheme) android.graphics.Color.DKGRAY else android.graphics.Color.LTGRAY
                     }
+
                     data = LineData(dataSet)
-                    xAxis.position = XAxis.XAxisPosition.BOTTOM
-                    xAxis.setDrawGridLines(false)
+
+                    xAxis.apply {
+                        position = XAxis.XAxisPosition.BOTTOM
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                        setDrawGridLines(false)
+                    }
+
+                    axisLeft.textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                     axisRight.isEnabled = false
-                    legend.isEnabled = false
-                    description.isEnabled = false
+
+                    legend.apply {
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                    }
+
+                    description.apply {
+                        isEnabled = false
+                    }
+
                     setTouchEnabled(false)
                     invalidate()
                 }
@@ -212,6 +220,7 @@ fun WeightHistoryChart(repository: DayDataRepository, userId: Int, reload: Boole
 fun WeightDailyChangeChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val changes = remember { mutableStateListOf<BarEntry>() }
     val colors = remember { mutableStateListOf<Int>() }
+    val isDarkTheme = MaterialTheme.colorScheme.background == Color(0xFF121212) // Detecção do tema escuro
 
     LaunchedEffect(reload) {
         changes.clear()
@@ -229,15 +238,29 @@ fun WeightDailyChangeChart(repository: DayDataRepository, userId: Int, reload: B
         AndroidView(
             factory = { ctx: Context ->
                 BarChart(ctx).apply {
-                    val dataSet = BarDataSet(changes, "Daily Change").apply {
-                        valueTextSize = 12f
+                    val dataSet = BarDataSet(changes, ctx.getString(R.string.daily_change)).apply {
+                        valueTextColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                         this.colors = colors
                     }
+
                     data = BarData(dataSet)
-                    xAxis.position = XAxis.XAxisPosition.BOTTOM
+                    xAxis.apply {
+                        position = XAxis.XAxisPosition.BOTTOM
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                        setDrawGridLines(false)
+                    }
+
+                    axisLeft.textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                     axisRight.isEnabled = false
-                    legend.isEnabled = false
-                    description.isEnabled = false
+
+                    legend.apply {
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                    }
+
+                    description.apply {
+                        isEnabled = false
+                    }
+
                     setTouchEnabled(false)
                     invalidate()
                 }
@@ -247,8 +270,11 @@ fun WeightDailyChangeChart(repository: DayDataRepository, userId: Int, reload: B
                 .height(200.dp)
         )
     } else {
-        // Caso não tenha dados suficientes para calcular mudanças
-        Text("Not enough data for daily change.", modifier = Modifier.padding(16.dp))
+        Text(
+            stringResource(R.string.not_enough_data_for_daily_change),
+            modifier = Modifier.padding(16.dp),
+            color = if (isDarkTheme) Color.White else Color.Black
+        )
     }
 }
 
@@ -267,12 +293,12 @@ fun WeightInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enter Weight for Day $dayNumber") },
+        title = { Text(stringResource(R.string.enter_weight_for_day, dayNumber)) },
         text = {
             OutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it },
-                label = { Text("Enter weight (kg)") }
+                label = { Text(stringResource(R.string.enter_weight)) }
             )
         },
         confirmButton = {
@@ -295,12 +321,12 @@ fun WeightInputDialog(
                     }
                 }
             }) {
-                Text("Save")
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             Button(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.cancel))
             }
         }
     )
