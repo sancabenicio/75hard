@@ -1,5 +1,6 @@
 package com.cmu.a75hard.views
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,10 +21,23 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.cmu.a75hard.R
 import com.cmu.a75hard.model.DayData.DayDataDao
+import com.cmu.a75hard.repository.DayDataRepository
 import kotlinx.coroutines.launch
 
 @Composable
 fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
+
+    val context = navController.context
+    val sharedPrefs = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+    val userId = sharedPrefs.getInt("userId", -1)
+
+    // Crie uma instância do repositório:
+    val repository = remember {
+        // Obtenha userDao se precisar. Supondo que tenha acesso ao MyDatabase como antes:
+        val database = com.cmu.a75hard.model.MyDatabase.getDatabase(context)
+        DayDataRepository(dayDataDao, database.userDao())
+    }
+
     val scope = rememberCoroutineScope()
     var progressImages by remember { mutableStateOf<List<DayDataDao.ProgressImage>>(emptyList()) }
 
@@ -35,7 +49,11 @@ fun ProgressListScreen(navController: NavController, dayDataDao: DayDataDao) {
     // Carrega os dados de URLs de progresso da BD
     LaunchedEffect(Unit) {
         scope.launch {
-            progressImages = dayDataDao.getAllProgressUrls()
+            if (userId != -1) {
+                progressImages = repository.getProgressUrlsForUser(userId)
+            } else {
+                progressImages = emptyList()
+            }
         }
     }
 

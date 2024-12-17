@@ -22,9 +22,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.cmu.a75hard.components.BottomNavigationBar
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.model.DayData.DayDataDao
 import com.cmu.a75hard.model.MyDatabase
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.repository.DayDataRepository
 import com.cmu.a75hard.ui.theme._75HardTheme
 import com.cmu.a75hard.utils.LanguagePreferences
 import com.cmu.a75hard.utils.LocaleManager
@@ -79,6 +81,25 @@ class MainActivity : ComponentActivity() {
         dayDataDao = database.dayDataDao()
         userDao = database.userDao()
 
+        val firestoreViewModel = FirestoreViewModel() // Inicializa o FirestoreViewModel
+
+        val sharedPrefs = getSharedPreferences("user_session", Context.MODE_PRIVATE)
+        val userId = sharedPrefs.getInt("userId", -1) // Obter o userId armazenado
+
+        val challengeProgressManager = ChallengeProgressManager(applicationContext)
+        if (userId != -1) {
+            // Recalcula o currentDay baseado no tempo, já que o desafio está em andamento
+            challengeProgressManager.updateCurrentDayFromTime()
+        }
+
+        if (userId != -1) {
+            val dayDataRepository = DayDataRepository(dayDataDao, userDao)
+            CoroutineScope(Dispatchers.IO).launch {
+                dayDataRepository.syncDayDataToFirestore(userId, firestoreViewModel, this@MainActivity)
+            }
+        }
+
+
         // Verifica se é a primeira execução
         val isFirstLaunch = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
             .getBoolean("is_first_launch", true)
@@ -119,10 +140,12 @@ class MainActivity : ComponentActivity() {
             val firestoreViewModel = provideFirestoreViewModel()
             val authViewModel = provideAuthViewModel(userDao, firestoreViewModel)
             val navController = rememberNavController()
+            val progressManager = ChallengeProgressManager(applicationContext) // Inicialize o ProgressManager
+            val currentDay = progressManager.currentDay
 
             // Determina a tela inicial com base no estado de autenticação
             val startDestination = if (authViewModel.isUserLoggedIn(applicationContext)) {
-                "dailyTasks/{dayNumber}"
+                "dailyTasks/$currentDay"
             } else {
                 "loginScreen"
             }
@@ -133,10 +156,7 @@ class MainActivity : ComponentActivity() {
                         val currentRoute by navController.currentBackStackEntryAsState()
                         val currentDestination = currentRoute?.destination?.route
 
-                        if (currentDestination in listOf(
-                                "accountPage", "dailyTasks/{dayNumber}", "weight/{dayNumber}"
-                            )//"dailyTasks"
-                        ) {
+                        if (currentDestination in listOf("accountPage", "dailyTasks/{dayNumber}", "weight")) {
                             BottomNavigationBar(
                                 navController = navController,
                                 currentRoute = currentDestination,
@@ -151,7 +171,7 @@ class MainActivity : ComponentActivity() {
                             startDestination = startDestination
                         ) {
                             composable("dailyTasks") {
-                                DailyTasksScreen(navController, dayDataDao)
+                                DailyTasksScreen(navController, dayDataDao, userDao)
                             }
                             composable("progressList") {
                                 ProgressListScreen(navController, dayDataDao)
@@ -175,7 +195,11 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("dailyTasks/{dayNumber}") { backStackEntry ->
                                 val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
-                                DailyTasksScreen(navController, dayDataDao)
+                                DailyTasksScreen(
+                                    navController = navController,
+                                    dayDataDao = dayDataDao, // Já existente
+                                    userDao = userDao        // Adicione o UserDao aqui
+                                )
                             }
                             composable("outdoorWorkout/{userId}/{dayNumber}") { backStackEntry ->
                                 val userId = backStackEntry.arguments?.getString("userId")?.toInt() ?: -1
@@ -214,11 +238,10 @@ class MainActivity : ComponentActivity() {
                             composable("RankingScreen") {
                                 RankingScreen(navController)
                             }
-                            composable("weight/{dayNumber}") { backStackEntry ->
-                                val dayNumber = backStackEntry.arguments?.getString("dayNumber")?.toInt() ?: 1
+                            composable("weight") {
                                 WeightScreen(
                                     dayDataDao = dayDataDao,
-                                    dayNumber = dayNumber,
+                                    userDao = userDao,
                                     navController = navController
                                 )
                             }

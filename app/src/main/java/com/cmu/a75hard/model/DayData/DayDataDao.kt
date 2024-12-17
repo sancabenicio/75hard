@@ -32,11 +32,13 @@ interface DayDataDao {
     @Query("DELETE FROM day_data")
     suspend fun clearAllData()
 
-    // Obtém uma lista de dias com URLs de fotos de progresso
+    // Obtém uma lista de dias com URLs de fotos de progresso para todos os utilizadores
     @Query("SELECT dayNumber, progressPictureUrl FROM day_data WHERE progressPictureUrl IS NOT NULL")
     suspend fun getAllProgressUrls(): List<ProgressImage>
 
-    // Classe de suporte para armazenar dia e URL de progresso
+    // Obtém uma lista de dias com URLs de fotos de progresso para um utilizador específico
+    @Query("SELECT dayNumber, progressPictureUrl FROM day_data WHERE userId = :userId AND progressPictureUrl IS NOT NULL ORDER BY dayNumber")
+    suspend fun getProgressUrlsForUser(userId: Int): List<ProgressImage>
 
     @Query("SELECT weight FROM day_data WHERE dayNumber = :dayNumber")
     suspend fun getWeightForDay(dayNumber: Int): Float?
@@ -46,6 +48,12 @@ interface DayDataDao {
 
     @Query("SELECT * FROM day_data WHERE dayNumber = :dayNumber AND userId = :userId")
     suspend fun getDayDataForUser(dayNumber: Int, userId: Int): DayData?
+
+    @Query("SELECT * FROM day_data WHERE userId = :userId")
+    fun getAllDaysDataForUser(userId: Int): List<DayData>
+
+    @Query("SELECT MAX(dayNumber) FROM day_data WHERE userId = :userId AND isCompleted = 1")
+    suspend fun getLastCompletedDay(userId: Int): Int?
 
     // Classe de suporte para armazenar dia e URL
     data class ProgressImage(

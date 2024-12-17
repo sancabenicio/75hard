@@ -1,7 +1,6 @@
 package com.cmu.a75hard.views
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,15 +24,11 @@ import kotlinx.coroutines.launch
 fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
     val daysData = remember { mutableStateListOf<DayData>() }
     val coroutineScope = rememberCoroutineScope()
-    var resetProgressDialog by remember { mutableStateOf(false) }
     var lastCompletedDay by remember { mutableStateOf(0) }
     var progressChecked by remember { mutableStateOf(false) } // Verifica progresso apenas uma vez
 
     val selectDayStr = stringResource(R.string.select_day)
     val backStr = stringResource(R.string.back)
-    val progressResetStr = stringResource(R.string.progress_reset)
-    val progressResetMessageStr = stringResource(R.string.progress_reset_message)
-    val okStr = stringResource(R.string.ok)
 
     // Carrega os dados e identifica o último dia completado
     LaunchedEffect(Unit) {
@@ -42,13 +37,13 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 daysData.clear()
                 daysData.addAll(dayDataDao.getAllDaysData())
 
-                for (day in daysData) {
-                    if (!day.isCompleted) {
-                        break
-                    }
+            for (day in daysData) {
+                if (day.isCompleted) {
                     lastCompletedDay = day.dayNumber
+                } else {
+                    // Agora não fazemos mais nada se o dia não está completo.
+                    // Apenas seguimos em frente.
                 }
-                progressChecked = true
             }
         }
     }
@@ -78,23 +73,11 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
                 val dayData = daysData.find { it.dayNumber == dayNumber }
                 val isCompleted = dayData?.isCompleted == true
 
-                // Somente o dia atual (lastCompletedDay + 1) é clicável
-                val isCurrentDay = dayNumber == lastCompletedDay + 1
-
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .padding(4.dp)
-                        .background(
-                            when {
-                                isCompleted -> Color.Black // Dias completados
-                                isCurrentDay -> Color.Yellow // Dia atual (destacado)
-                                else -> Color.LightGray // Outros dias
-                            }
-                        )
-                        .clickable(enabled = isCurrentDay) {
-                            navController.navigate("dailyTasks/$dayNumber?readOnly=false")
-                        },
+                        .background(if (isCompleted) Color.Black else Color.LightGray),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -107,34 +90,4 @@ fun DaySelectorScreen(navController: NavController, dayDataDao: DayDataDao) {
             }
         }
     }
-
-    if (resetProgressDialog) {
-        AlertDialog(
-            onDismissRequest = { resetProgressDialog = false },
-            title = { Text(progressResetStr) },
-            text = { Text(progressResetMessageStr) },
-            confirmButton = {
-                Button(onClick = {
-                    resetProgressDialog = false
-                    coroutineScope.launch {
-                        resetAllDays(dayDataDao)
-                        daysData.clear()
-                        daysData.addAll(dayDataDao.getAllDaysData())
-                        lastCompletedDay = 0
-                    }
-                }) {
-                    Text(okStr)
-                }
-            },
-            dismissButton = {
-                Button(onClick = { resetProgressDialog = false }) {
-                    Text(backStr)
-                }
-            }
-        )
-    }
-}
-
-suspend fun resetAllDays(dayDataDao: DayDataDao) {
-    dayDataDao.clearAllData()
 }

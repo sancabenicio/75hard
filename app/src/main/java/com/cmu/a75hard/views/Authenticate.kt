@@ -19,8 +19,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
+import com.cmu.a75hard.components.ChallengeProgressManager
+import com.cmu.a75hard.model.MyDatabase
+import com.cmu.a75hard.repository.DayDataRepository
 import com.cmu.a75hard.viewmodel.AuthViewModel
 import com.cmu.a75hard.viewmodel.AuthState
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 val customFont = FontFamily(
     Font(R.font.sport_font)
@@ -32,6 +38,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
 
     val email = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    val context = navController.context
 
     // Handle state changes
     LaunchedEffect(authState) {
@@ -40,9 +47,37 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
                 val userId = (authState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks/{dayNumber}")
+
+                val database = MyDatabase.getDatabase(navController.context)
+                val dayDataDao = database.dayDataDao()
+                val firestoreViewModel = FirestoreViewModel()
+                val repository = DayDataRepository(dayDataDao, database.userDao())
+                val challengeProgressManager = ChallengeProgressManager(navController.context)
+
+                // Busca dados do Firestore e armazena no banco local, ajusta startDate/currentDay após isso.
+                repository.fetchAndStoreDayDataFromFirestore(
+                    userId = userId,
+                    firestoreViewModel = firestoreViewModel,
+                    context = navController.context,
+                    challengeProgressManager = challengeProgressManager,
+                    dayDataDao = dayDataDao
+                )
+
+                // Não chamamos mais syncCurrentDayWithDatabase aqui, pois o método acima já ajusta o currentDay.
+
+                // Navega para a tela de DailyTasks após o carregamento.
+                // Como o fetch do Firestore é assíncrono, idealmente deveríamos esperar sua conclusão.
+                // Uma opção simples (não ideal) é navegar após um pequeno delay ou quando tiver certeza
+                // de que o currentDay já foi ajustado. Para simplificar, iremos navegar diretamente,
+                // mas note que pode ser necessário melhorar esta lógica.
+                // Uma solução mais robusta envolveria retornar um callback ou usar um estado a partir do ViewModel.
+
+                // Aguarde um pouco para garantir o carregamento (Exemplo simples, não ideal):
+                kotlinx.coroutines.delay(500) // Espera meio segundo (0.5s) (isto é apenas exemplo)
+                println("DEBUG: Redirecting to day ${challengeProgressManager.currentDay}")
+                navController.navigate("dailyTasks/${challengeProgressManager.currentDay}")
             }
-            is AuthState.Error -> { /* Mensagem de erro já será exibida abaixo */ }
+            is AuthState.Error -> { /* Exibe mensagem de erro */ }
             else -> Unit
         }
     }
@@ -51,6 +86,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        // Código de UI inalterado
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -126,7 +162,7 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
             ) {
                 Button(
                     onClick = {
-                        authViewModel.login(email.value, password.value, navController.context)
+                        authViewModel.login(email.value, password.value, context)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -145,9 +181,6 @@ fun LoginScreen(navController: NavController, authViewModel: AuthViewModel = vie
         }
     }
 }
-
-
-
 
 @Composable
 fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = viewModel()) {
@@ -168,7 +201,19 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                 val userId = (registerState as AuthState.Success).userId
                 val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
                 sharedPref.edit().putInt("userId", userId).apply()
-                navController.navigate("dailyTasks/{dayNumber}")
+
+                // Inicializa o ChallengeProgressManager
+                val challengeProgressManager = ChallengeProgressManager(navController.context)
+                // Se o desafio ainda não começou, iniciamos agora
+                if (!challengeProgressManager.isChallengeStarted()) {
+                    challengeProgressManager.resetProgress()
+                    // Agora currentDay = 1 e startDate = System.currentTimeMillis()
+                }
+
+                // Redireciona para o dailyTasks/1
+                navController.navigate("dailyTasks/1") {
+                    popUpTo("loginScreen") { inclusive = true }
+                }
             }
             is AuthState.Error -> { /* Mensagem de erro gerenciada abaixo */ }
             else -> Unit
@@ -206,7 +251,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = lastName.value,
                     onValueChange = {
                         lastName.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.last_name)) },
                     modifier = Modifier
@@ -218,7 +263,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = email.value,
                     onValueChange = {
                         email.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.email)) },
                     modifier = Modifier
@@ -230,7 +275,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = address.value,
                     onValueChange = {
                         address.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.address)) },
                     modifier = Modifier
@@ -242,7 +287,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = city.value,
                     onValueChange = {
                         city.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier
@@ -254,7 +299,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = height.value,
                     onValueChange = {
                         height.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.height_cm)) },
                     modifier = Modifier
@@ -266,7 +311,7 @@ fun SignUpScreen(navController: NavController, authViewModel: AuthViewModel = vi
                     value = password.value,
                     onValueChange = {
                         password.value = it
-                        authViewModel.resetRegisterState() // Limpa mensagem de erro
+                        authViewModel.resetRegisterState()
                     },
                     label = { Text(stringResource(R.string.password)) },
                     visualTransformation = PasswordVisualTransformation(),

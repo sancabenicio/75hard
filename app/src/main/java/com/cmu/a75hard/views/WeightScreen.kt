@@ -12,15 +12,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
-import com.cmu.a75hard.components.BottomNavigationBar
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.model.DayData.DayData
 import com.cmu.a75hard.model.DayData.DayDataDao
+import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.repository.DayDataRepository
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
@@ -29,21 +32,37 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
-fun WeightScreen(dayDataDao: DayDataDao, dayNumber: Int, navController: NavController) {
+fun WeightScreen(
+    dayDataDao: DayDataDao,
+    userDao: UserDao,
+    navController: NavController
+) {
+    val repository = remember { DayDataRepository(dayDataDao, userDao) }
     val coroutineScope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
     var reloadChart by remember { mutableStateOf(false) }
-    //val context = LocalContext.current
+    val context = LocalContext.current
+
+    // Obter o userId das SharedPreferences
+    val sharedPrefs = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
+    val userId = sharedPrefs.getInt("userId", -1)
+
+    val challengeProgressManager = remember { ChallengeProgressManager(context) }
+    val currentDay = remember { mutableStateOf(challengeProgressManager.currentDay) }
+
+    LaunchedEffect(Unit) {
+        if (userId != -1) {
+            currentDay.value = challengeProgressManager.currentDay
+        }
+    }
 
     Scaffold(
         bottomBar = {
             Column {
                 AddDataButton { showDialog = true }
-
             }
         }
-    )
-    { paddingValues ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -57,20 +76,20 @@ fun WeightScreen(dayDataDao: DayDataDao, dayNumber: Int, navController: NavContr
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Weight", fontSize = 24.sp)
+                Text(stringResource(R.string.weight), fontSize = 24.sp)
                 Row {
                     // Botão de Dieta
                     IconButton(onClick = { navController.navigate("recipeListScreen") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_diet),
-                            contentDescription = "Recipes"
+                            contentDescription = stringResource(R.string.recipes)
                         )
                     }
                     // Botão de Ranking
                     IconButton(onClick = { navController.navigate("RankingScreen") }) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_trophy),
-                            contentDescription = "Ranking"
+                            contentDescription = stringResource(R.string.ranking)
                         )
                     }
                 }
@@ -79,21 +98,21 @@ fun WeightScreen(dayDataDao: DayDataDao, dayNumber: Int, navController: NavContr
             Spacer(modifier = Modifier.height(16.dp))
 
             // Gráfico de Histórico de Peso
-            Text("History", fontSize = 18.sp)
+            Text(stringResource(R.string.history), fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
-            WeightHistoryChart(dayDataDao, reloadChart)
+            WeightHistoryChart(repository, userId, reloadChart)
 
             Spacer(modifier = Modifier.height(30.dp))
 
             // Gráfico de Mudança Diária
-            Text("Daily Change", fontSize = 18.sp)
+            Text(stringResource(R.string.daily_change), fontSize = 18.sp)
             Spacer(modifier = Modifier.height(10.dp))
-            WeightDailyChangeChart(dayDataDao, reloadChart)
+            WeightDailyChangeChart(repository, userId, reloadChart)
 
             if (showDialog) {
                 WeightInputDialog(
-                    dayDataDao = dayDataDao,
-                    dayNumber = dayNumber,
+                    repository = repository,
+                    dayNumber = currentDay.value,
                     onDismiss = {
                         showDialog = false
                         reloadChart = !reloadChart
@@ -104,7 +123,6 @@ fun WeightScreen(dayDataDao: DayDataDao, dayNumber: Int, navController: NavContr
         }
     }
 }
-
 
 @Composable
 fun AddDataButton(onClick: () -> Unit) {
@@ -120,7 +138,7 @@ fun AddDataButton(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "Add Data", color = Color.White, fontSize = 16.sp)
+            Text(text = stringResource(R.string.add_data), color = Color.White, fontSize = 16.sp)
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -130,7 +148,7 @@ fun AddDataButton(onClick: () -> Unit) {
                 IconButton(onClick = onClick) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
+                        contentDescription = stringResource(R.string.add_data),
                         tint = Color.Black
                     )
                 }
@@ -140,14 +158,14 @@ fun AddDataButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun WeightHistoryChart(dayDataDao: DayDataDao, reload: Boolean) {
+fun WeightHistoryChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val weights = remember { mutableStateListOf<Entry>() }
-    val coroutineScope = rememberCoroutineScope()
+    val isDarkTheme = MaterialTheme.colorScheme.background == Color(0xFF121212) // Detecção do tema escuro
 
     LaunchedEffect(reload) {
         weights.clear()
-        coroutineScope.launch {
-            val weightList = dayDataDao.getAllDaysData().mapNotNull { it.weight }
+        if (userId != -1) {
+            val weightList = repository.getAllWeightsForUser(userId)
             if (weightList.isNotEmpty()) {
                 weights.addAll(weightList.mapIndexed { index, value -> Entry(index.toFloat(), value) })
             }
@@ -158,21 +176,35 @@ fun WeightHistoryChart(dayDataDao: DayDataDao, reload: Boolean) {
         AndroidView(
             factory = { ctx: Context ->
                 LineChart(ctx).apply {
-                    val dataSet = LineDataSet(weights, "Weight History").apply {
-                        color = android.graphics.Color.DKGRAY
-                        valueTextSize = 12f
+                    val dataSet = LineDataSet(weights, ctx.getString(R.string.weight)).apply {
+                        color = if (isDarkTheme) android.graphics.Color.LTGRAY else android.graphics.Color.DKGRAY
+                        valueTextColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                         setDrawCircles(true)
-                        setDrawValues(false)
+                        setDrawValues(true)
                         setDrawFilled(true)
-                        mode = LineDataSet.Mode.CUBIC_BEZIER // Linhas suaves
-                        fillColor = android.graphics.Color.LTGRAY
+                        mode = LineDataSet.Mode.CUBIC_BEZIER
+                        fillColor = if (isDarkTheme) android.graphics.Color.DKGRAY else android.graphics.Color.LTGRAY
                     }
+
                     data = LineData(dataSet)
-                    xAxis.position = XAxis.XAxisPosition.BOTTOM
-                    xAxis.setDrawGridLines(false)
+
+                    xAxis.apply {
+                        position = XAxis.XAxisPosition.BOTTOM
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                        setDrawGridLines(false)
+                    }
+
+                    axisLeft.textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                     axisRight.isEnabled = false
-                    legend.isEnabled = false
-                    description.isEnabled = false
+
+                    legend.apply {
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                    }
+
+                    description.apply {
+                        isEnabled = false
+                    }
+
                     setTouchEnabled(false)
                     invalidate()
                 }
@@ -185,25 +217,19 @@ fun WeightHistoryChart(dayDataDao: DayDataDao, reload: Boolean) {
 }
 
 @Composable
-fun WeightDailyChangeChart(dayDataDao: DayDataDao, reload: Boolean) {
+fun WeightDailyChangeChart(repository: DayDataRepository, userId: Int, reload: Boolean) {
     val changes = remember { mutableStateListOf<BarEntry>() }
-    val colors = remember { mutableStateListOf<Int>() } // Lista de cores
-    val coroutineScope = rememberCoroutineScope()
+    val colors = remember { mutableStateListOf<Int>() }
+    val isDarkTheme = MaterialTheme.colorScheme.background == Color(0xFF121212) // Detecção do tema escuro
 
     LaunchedEffect(reload) {
         changes.clear()
         colors.clear()
-        coroutineScope.launch {
-            val allWeights = dayDataDao.getAllDaysData().mapNotNull { it.weight }
-            if (allWeights.size > 1) {
-                // Calcular mudanças entre valores consecutivos
-                val changesList = allWeights.zipWithNext { prev, current -> current - prev }
+        if (userId != -1) {
+            val changesList = repository.getDailyWeightChangesForUser(userId)
+            if (changesList.isNotEmpty()) {
                 changes.addAll(changesList.mapIndexed { index, value -> BarEntry(index.toFloat(), value) })
-
-                // Define cores: verde para positivo, vermelho para negativo
-                colors.addAll(changesList.map { change ->
-                    if (change >= 0) android.graphics.Color.GREEN else android.graphics.Color.RED
-                })
+                colors.addAll(changesList.map { if (it >= 0) android.graphics.Color.GREEN else android.graphics.Color.RED })
             }
         }
     }
@@ -212,20 +238,29 @@ fun WeightDailyChangeChart(dayDataDao: DayDataDao, reload: Boolean) {
         AndroidView(
             factory = { ctx: Context ->
                 BarChart(ctx).apply {
-                    val dataSet = BarDataSet(changes, "Daily Change").apply {
-                        valueTextSize = 12f
-                        setDrawValues(true)
-
-                        // Aplicar cores dinamicamente
+                    val dataSet = BarDataSet(changes, ctx.getString(R.string.daily_change)).apply {
+                        valueTextColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                         this.colors = colors
                     }
 
                     data = BarData(dataSet)
-                    xAxis.position = XAxis.XAxisPosition.BOTTOM
-                    xAxis.setDrawGridLines(false)
+                    xAxis.apply {
+                        position = XAxis.XAxisPosition.BOTTOM
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                        setDrawGridLines(false)
+                    }
+
+                    axisLeft.textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                     axisRight.isEnabled = false
-                    legend.isEnabled = false
-                    description.isEnabled = false
+
+                    legend.apply {
+                        textColor = if (isDarkTheme) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                    }
+
+                    description.apply {
+                        isEnabled = false
+                    }
+
                     setTouchEnabled(false)
                     invalidate()
                 }
@@ -235,34 +270,35 @@ fun WeightDailyChangeChart(dayDataDao: DayDataDao, reload: Boolean) {
                 .height(200.dp)
         )
     } else {
-        // Caso não tenha dados suficientes para calcular mudanças
-        Text("Not enough data for daily change.", modifier = Modifier.padding(16.dp))
+        Text(
+            stringResource(R.string.not_enough_data_for_daily_change),
+            modifier = Modifier.padding(16.dp),
+            color = if (isDarkTheme) Color.White else Color.Black
+        )
     }
 }
 
 
 @Composable
 fun WeightInputDialog(
-    dayDataDao: DayDataDao,
+    repository: DayDataRepository,
     dayNumber: Int,
     onDismiss: () -> Unit,
     coroutineScope: CoroutineScope
 ) {
     var weight by remember { mutableStateOf("") }
     val context = LocalContext.current
-
-    // Recupera o userId do SharedPreferences
     val sharedPrefs = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
-    val userId = sharedPrefs.getInt("userId", -1) // ID do usuário, -1 se não estiver logado
+    val userId = sharedPrefs.getInt("userId", -1)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enter Weight for Day $dayNumber") },
+        title = { Text(stringResource(R.string.enter_weight_for_day, dayNumber)) },
         text = {
             OutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it },
-                label = { Text("Enter weight (kg)") }
+                label = { Text(stringResource(R.string.enter_weight)) }
             )
         },
         confirmButton = {
@@ -270,32 +306,27 @@ fun WeightInputDialog(
                 val weightValue = weight.toFloatOrNull()
                 if (weightValue != null && userId != -1) {
                     coroutineScope.launch {
-                        // Verifica se o registro do dia já existe
-                        val existingDayData = dayDataDao.getDayDataForUser(dayNumber, userId)
-
+                        val existingDayData = repository.getDayDataForUser(dayNumber, userId)
                         if (existingDayData != null) {
-                            // Atualiza o peso
-                            dayDataDao.updateWeightForDay(dayNumber, weightValue)
+                            repository.updateWeightForDay(dayNumber, weightValue)
                         } else {
-                            // Insere novos dados para o dia
-                            dayDataDao.insertOrUpdateDayData(
-                                DayData(
-                                    dayNumber = dayNumber,
-                                    userId = userId,
-                                    weight = weightValue
-                                )
+                            repository.insertOrUpdateDayData(
+                                DayData(dayNumber = dayNumber, userId = userId, weight = weightValue)
                             )
                         }
+
+                        // Atualiza o campo weightLost do utilizador
+                        repository.updateWeightLost(userId)
                         onDismiss()
                     }
                 }
             }) {
-                Text("Save")
+                Text(stringResource(R.string.save))
             }
         },
         dismissButton = {
             Button(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.cancel))
             }
         }
     )

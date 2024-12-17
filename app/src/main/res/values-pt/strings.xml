@@ -66,7 +66,7 @@
     <string name="position">Posição</string>
     <string name="name">Nome</string>
     <string name="points">Pontos</string>
-    <string name="select_day">Selecionar Dia</string>
+    <string name="select_day">Progresso Atual</string>
     <string name="view_progress_photos">Ver Fotos de Progresso</string>
     <string name="choose_progress_photo_option">Escolha uma opção para adicionar a sua foto de progresso</string>
     <string name="take_a_photo">Tirar uma Foto</string>
@@ -151,4 +151,8 @@
     <string name="registration_failed">Falha no registro</string>
     <string name="unknown_error">Ocorreu um erro desconhecido</string>
     <string name="invalid_password">A senha fornecida é inválida</string>
+    <string name="history">Histórico</string>
+    <string name="daily_change">Alteração Diária</string>
+    <string name="not_enough_data_for_daily_change">Não há dados suficientes para calcular a alteração diária.</string>
+    <string name="enter_weight_for_day">Introduza o peso para o Dia %1$d</string>
 </resources>

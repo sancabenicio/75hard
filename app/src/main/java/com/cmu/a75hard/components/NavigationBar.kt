@@ -8,18 +8,28 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.cmu.a75hard.R
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.cmu.a75hard.components.ChallengeProgressManager
 
 @Composable
 fun BottomNavigationBar(navController: NavController, currentRoute: String?, context: Context) {
+    // ProgressManager para acessar o progresso atual
     val progressManager = remember { ChallengeProgressManager(context) }
+    var currentDay by remember { mutableStateOf(progressManager.currentDay) }
 
-    val currentDay = progressManager.currentDay
+    // Sempre que o BottomNavigationBar for recomposto, atualize o currentDay
+    LaunchedEffect(Unit) {
+        currentDay = progressManager.currentDay
+    }
+
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.background
     ) {
@@ -27,9 +37,9 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?, con
             icon = { Icon(painter = painterResource(id = R.drawable.ic_today), contentDescription = stringResource(R.string.today)) },
             label = { Text(stringResource(R.string.today)) },
             selected = currentRoute?.startsWith("dailyTasks") == true,
-            //selected = currentRoute == "dailyTasks",
             onClick = {
-                // Navega para a rota passando o dayNumber correto
+                // Atualiza o dia antes de navegar
+                currentDay = progressManager.currentDay
                 navController.navigate("dailyTasks/$currentDay") {
                     popUpTo(navController.graph.startDestinationId) { saveState = true }
                     launchSingleTop = true
@@ -47,8 +57,7 @@ fun BottomNavigationBar(navController: NavController, currentRoute: String?, con
             label = { Text(stringResource(R.string.weight)) },
             selected = currentRoute?.startsWith("weight") == true,
             onClick = {
-                // Navega para a rota passando o dayNumber correto
-                navController.navigate("weight/$currentDay") {
+                navController.navigate("weight") {
                     popUpTo(navController.graph.startDestinationId) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
