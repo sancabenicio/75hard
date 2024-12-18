@@ -1,135 +1,145 @@
 package com.cmu.a75hard.views
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
-import com.cmu.a75hard.R
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.LifecycleOwner
+import androidx.navigation.NavController
+import coil.compose.rememberImagePainter
+import com.cmu.a75hard.api.ApiService
+import com.cmu.a75hard.api.Meal
+import com.cmu.a75hard.api.MealDetails
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.cmu.a75hard.R
+import com.cmu.a75hard.api.Category
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeDetailsScreen(navController: NavController) {
-    val recipeName = "Recipe Name"
-    val videoId = "1IszT_guI08"
-    val ingredients = listOf(
-        "1 pound penne rigate",
-        "1/4 cup olive oil",
-        "3 cloves garlic",
-        "1 tin chopped tomatoes",
-        "1/2 teaspoon red chilli flakes",
-        "1/2 italian seasoning",
-        "6 leaves basil",
-        "sprinkling Parmigiano-Reggiano",
-    )
-    val preparationSteps = listOf(
-        "Bring a large pot of water to a boil. Add kosher salt to the boiling water, then add the pasta. Cook according to the package instructions, about 9 minutes.",
-        "In a large skillet over medium-high heat, add the olive oil and heat until the oil starts to shimmer. Add the garlic and cook, stirring, until fragrant, 1 to 2 minutes. Add the chopped tomatoes, red chile flakes, Italian seasoning and salt and pepper to taste. Bring to a boil and cook for 5 minutes. Remove from the heat and add the chopped basil.",
-        "Drain the pasta and add it to the sauce. Garnish with Parmigiano-Reggiano flakes and more basil and serve warm.",
-    )
+fun RecipeDetailsScreen(navController: NavController, mealId: String) {
+    val apiService = ApiService.create()
+    val recipeDetails = remember { mutableStateOf<MealDetails?>(null) }
+    val scope = rememberCoroutineScope()
 
+    LaunchedEffect(mealId) {
+        scope.launch {
+            try {
+                val response = apiService.getRecipeDetails(mealId)
+                recipeDetails.value = response.meals.firstOrNull()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(text = recipeName, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.primary
+    recipeDetails.value?.let { meal ->
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        // Truncar o título se muito longo
+                        Text(
+                            text = meal.strMeal,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = stringResource(id = R.string.back),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
                 )
-            )
-        },
-        content = { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                // Recipe Video Preview
-                VideoPreview(videoId = videoId, lifecycleOwner = LocalLifecycleOwner.current)
+            },
+            content = { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    // Video Preview
+                    VideoPreview(
+                        videoId = meal.strYoutube.split("=").last(),
+                        lifecycleOwner = LocalLifecycleOwner.current
+                    )
 
-                Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(30.dp))
 
-                // Ingredients Section
-                Section(title = "Ingredients") {
-                    ingredients.forEach { ingredient ->
-                        Text(
-                            text = "\u2022 $ingredient",
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
+                    // Ingredients Section
+                    Section(title = stringResource(id = R.string.ingredients)) {
+                        val ingredients = (1..20).mapNotNull { index ->
+                            val ingredientField = meal.javaClass.getDeclaredField("strIngredient$index").apply { isAccessible = true }
+                            val measureField = meal.javaClass.getDeclaredField("strMeasure$index").apply { isAccessible = true }
+                            val ingredient = ingredientField.get(meal) as? String
+                            val measure = measureField.get(meal) as? String
+                            if (!ingredient.isNullOrBlank()) "$measure $ingredient" else null
+                        }
+
+                        // Mostra todos os ingredientes válidos
+                        ingredients.forEach { ingredient ->
+                            Text(
+                                text = "\u2022 $ingredient",
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                    Spacer(modifier = Modifier.height(30.dp))
 
-                // Preparation Section
-                Section(title = "Preparation method") {
-                    preparationSteps.forEachIndexed { index, step ->
-                        Text(
-                            text = "${index + 1}. $step",
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                    // Preparation Section
+                    Section(title = stringResource(id = R.string.preparation_method)) {
+                        meal.strInstructions.split("\n").forEachIndexed { index, step ->
+                            Text(
+                                text = "${index + 1}. $step",
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
                     }
                 }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable
@@ -140,7 +150,7 @@ fun VideoPreview(videoId: String, lifecycleOwner: LifecycleOwner) {
             YouTubePlayerView(context = it).apply {
                 lifecycleOwner.lifecycle.addObserver(this)
 
-                addYouTubePlayerListener(object : AbstractYouTubePlayerListener(){
+                addYouTubePlayerListener(object : AbstractYouTubePlayerListener() {
                     override fun onReady(youTubePlayer: YouTubePlayer) {
                         youTubePlayer.cueVideo(videoId = videoId, 0f)
                     }
@@ -149,7 +159,6 @@ fun VideoPreview(videoId: String, lifecycleOwner: LifecycleOwner) {
         }
     )
 }
-
 
 @Composable
 fun Section(title: String, content: @Composable () -> Unit) {
@@ -165,160 +174,185 @@ fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecipeListScreen(navController: NavController) {
-    val recipes = listOf(
-        "Recipe 1",
-        "Recipe 2",
-        "Recipe 3",
-        "Recipe 4",
-        "Recipe 5" // Add more recipe titles as needed
-    )
-
-    // State to track dialog visibility
+fun RecipeListScreen(
+    navController: NavController,
+    selectedCategory: MutableState<String>
+) {
+    val apiService = ApiService.create()
+    val recipes = remember { mutableStateOf<List<Meal>>(emptyList()) }
+    val categories = remember { mutableStateOf<List<Category>>(emptyList()) }
     val showDialog = remember { mutableStateOf(false) }
-    // State to track selected categories
-    val selectedCategories = remember { mutableStateListOf<String>() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current // Mova isso para fora de remember
+    val isConnected = remember { mutableStateOf(false) }
 
-    // List of categories
-    val categories = listOf("Beef", "Breakfast", "Chicken", "Dessert", "Goat", "Lamb", "Miscellaneous", "Pasta", "Pork", "Seafood", "Side", "Starter", "Vegan", "Vegetarian")
+    // Atualizar estado de conectividade
+    LaunchedEffect(context) {
+        isConnected.value = checkInternetConnection(context)
+    }
+
+    if (isConnected.value) {
+        // Fetch categories
+        LaunchedEffect(Unit) {
+            scope.launch {
+                try {
+                    val response = apiService.getCategories()
+                    categories.value = response.categories
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+
+        // Fetch recipes based on selectedCategory
+        LaunchedEffect(selectedCategory.value) {
+            scope.launch {
+                try {
+                    val response = apiService.getRecipesByCategory(selectedCategory.value)
+                    recipes.value = response.meals
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Recipes",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground // Title text color
-                        )
+                    Text(
+                        text = stringResource(id = R.string.recipes),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                actions = {
+                    if (isConnected.value) {
+                        IconButton(onClick = { showDialog.value = true }) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_recipe_category),
+                                contentDescription = stringResource(id = R.string.select_categories),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_back), // Replace with your back arrow icon
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.primary // Icon color
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = stringResource(id = R.string.back),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        // Show dialog when Categories button is clicked
-                        showDialog.value = true
-                    }) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_filter), // Replace with your filter icon
-                            contentDescription = "Categories",
-                            tint = MaterialTheme.colorScheme.primary // Icon color
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background, // Top bar background
-                    titleContentColor = MaterialTheme.colorScheme.onBackground // Title color
-                )
+                }
             )
         },
         content = { padding ->
-            // Main recipe list
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(recipes) { recipe ->
-                    RecipeCard(navController) // Call your RecipeCard composable here
+            if (isConnected.value) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(recipes.value) { recipe ->
+                        RecipeCard(navController, recipe)
+                    }
                 }
-            }
-
-            // Dialog for selecting categories
-            if (showDialog.value) {
-                CategoryDialog(
-                    categories = categories,
-                    selectedCategories = selectedCategories,
-                    onDismiss = { showDialog.value = false }
-                )
+            } else {
+                // Exibe mensagem de erro de conexão
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.no_internet_message),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
         }
     )
-}
 
+    if (isConnected.value && showDialog.value) {
+        CategoryDialog(
+            categories = categories.value,
+            selectedCategory = selectedCategory.value,
+            onCategorySelected = { category ->
+                selectedCategory.value = category
+                showDialog.value = false
+            },
+            onDismiss = { showDialog.value = false }
+        )
+    }
+}
 
 @Composable
 fun CategoryDialog(
-    categories: List<String>,
-    selectedCategories: MutableList<String>,
+    categories: List<Category>,
+    selectedCategory: String,
+    onCategorySelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.5f)) // Fundo translúcido para o diálogo
     ) {
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant // Cor de fundo do diálogo
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             modifier = Modifier
                 .fillMaxWidth(0.9f)
-                .heightIn(max = 400.dp) // Define a altura máxima do diálogo
+                .heightIn(max = 400.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Select Categories",
+                    text = stringResource(id = R.string.select_categories),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
-                // Scrollable list of checkable categories
+                // Lista de categorias
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f) // Permite que a lista preencha o espaço disponível
-                        .verticalScroll(rememberScrollState()) // Habilita o scroll
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         categories.forEach { category ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        if (selectedCategories.contains(category)) {
-                                            selectedCategories.remove(category)
-                                        } else {
-                                            selectedCategories.add(category)
-                                        }
-                                    },
+                                    .clickable { onCategorySelected(category.strCategory) },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Checkbox(
-                                    checked = selectedCategories.contains(category),
-                                    onCheckedChange = {
-                                        if (it) {
-                                            selectedCategories.add(category)
-                                        } else {
-                                            selectedCategories.remove(category)
-                                        }
-                                    }
+                                RadioButton(
+                                    selected = selectedCategory == category.strCategory,
+                                    onClick = { onCategorySelected(category.strCategory) }
                                 )
                                 Text(
-                                    text = category,
+                                    text = category.strCategory,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -329,19 +363,12 @@ fun CategoryDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(text = "Cancel", color = MaterialTheme.colorScheme.primary)
-                    }
-                    TextButton(onClick = {
-                        // Apply the selected categories (implemente sua lógica de filtro aqui)
-                        onDismiss()
-                    }) {
-                        Text(text = "Apply", color = MaterialTheme.colorScheme.primary)
+                        Text(text = stringResource(id = R.string.cancel), color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -349,97 +376,60 @@ fun CategoryDialog(
     }
 }
 
-
-
 @Composable
-fun RecipeCard(navController: NavController) {
+fun RecipeCard(navController: NavController, meal: Meal) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiary // Card background
+            containerColor = MaterialTheme.colorScheme.tertiary, // Fundo do card
+            contentColor = MaterialTheme.colorScheme.primary // Cor do texto
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(160.dp) // Fixed height for the card
-            .clickable(onClick = { navController.navigate("RecipeDetailsScreen")})
+            .height(100.dp) // Altura fixa do card
+            .clickable { navController.navigate("RecipeDetailsScreen/${meal.idMeal}") }
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(8.dp) // Espaçamento interno
         ) {
-            // Image Section
+            // Imagem da receita
             Image(
-                painter = painterResource(id = R.drawable.receita_teste), // Replace with your image resource
-                contentDescription = "Recipe Image",
+                painter = rememberImagePainter(data = meal.strMealThumb),
+                contentDescription = stringResource(id = R.string.image_unavailable),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .width(120.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                    .size(84.dp)
+                    .clip(RoundedCornerShape(12.dp)) // Bordas arredondadas na imagem
             )
 
-            // Text Section
-            Column(
+            // Título da receita, centralizado verticalmente
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+                    .fillMaxSize()
+                    .padding(start = 12.dp), // Espaçamento entre imagem e texto
+                contentAlignment = Alignment.CenterStart // Centraliza verticalmente
             ) {
                 Text(
-                    text = "Recipe Name",
-                    fontSize = 18.sp,
+                    text = meal.strMeal,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSecondary, // Title color
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-
-                // Two-column Ingredients Layout
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "\u2022 Ingredient 1",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondary // Ingredients color
-                        )
-                        Text(
-                            text = "\u2022 Ingredient 2",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondary
-                        )
-                        Text(
-                            text = "\u2022 Ingredient 3",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondary
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "\u2022 Ingredient 4",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondary
-                        )
-                        Text(
-                            text = "\u2022 Ingredient 5",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSecondary
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Neque porro quisquam est qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit binat silab de construm...",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSecondary, // Description color
-                    lineHeight = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface, // Cor do texto contrastante com o fundo
                     maxLines = 2,
-                    modifier = Modifier.fillMaxWidth()
+                    overflow = TextOverflow.Ellipsis // "..." caso o texto ultrapasse 2 linhas
                 )
             }
         }
     }
+}
+
+
+
+fun checkInternetConnection(context: Context): Boolean {
+    val connectivityManager =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val networkInfo = connectivityManager.activeNetworkInfo
+    return networkInfo != null && networkInfo.isConnected
 }
 

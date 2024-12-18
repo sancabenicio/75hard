@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MyApp</string>
+    <string name="app_name">75hard</string>
     <string name="settings_title">Settings</string>
     <string name="profile_label">Profile</string>
     <string name="notifications_label">Notifications</string>
@@ -66,7 +66,7 @@
     <string name="position">Position</string>
     <string name="name">Name</string>
     <string name="points">Points</string>
-    <string name="select_day">Select Day</string>
+    <string name="select_day">Current Progress</string>
     <string name="view_progress_photos">View Progress Photos</string>
     <string name="choose_progress_photo_option">Choose an option to add your progress photo</string>
     <string name="take_a_photo">Take a Photo</string>
@@ -136,5 +136,25 @@
     <string name="weight_for_day">Weight for Day %1$d: %2$.2f kg</string>
     <string name="no_weight_data_for_day">No weight data for Day %1$d</string>
     <string name="profile_updated_successfully">Profile updated successfully</string>
-    <string name="mapbox_access_token" translatable="false">pk.eyJ1IjoiYmVuaWNpb3NhbmNhIiwiYSI6ImNtNG92dGlmZTBrZWUybHF2dmV1cG1jazcifQ.c6RRvPeoSjcqpLWRYqplXQ</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="preparation_method">Preparation Method</string>
+    <string name="invalid_email">Invalid email format</string>
+    <string name="invalid_height">Invalid height</string>
+    <string name="feedback_sent_successfully">Feedback sent successfuly</string>
+    <string name="error_sending_feedback">Error sending feedback</string>
+    <string name="feedback_empty_error">Error empty feedback</string>
+    <string name="no_internet_message">No internet connection</string>
+    <string name="user_data_not_found">User data not found in Firestore</string>
+    <string name="firebase_auth_failed">Firebase authentication failed</string>
+    <string name="login_failed">Login failed</string>
+    <string name="invalid_email_format">Invalid email format</string>
+    <string name="registration_failed">Registration failed</string>
+    <string name="unknown_error">Unknown error occurred</string>
+    <string name="invalid_password">The given password is invalid</string>
+    <string name="history">History</string>
+    <string name="daily_change">Daily Change</string>
+    <string name="not_enough_data_for_daily_change">There is not enough data to calculate the daily change</string>
+    <string name="enter_weight_for_day">Enter Weight for Day %1$d</string>
+    <string name="no_internet_local_login">Unable to connect to the server. Log in with your local credentials</string>
+
 </resources>

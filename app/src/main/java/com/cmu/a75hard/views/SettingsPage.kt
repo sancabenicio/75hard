@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+
 import com.cmu.a75hard.R
 import com.cmu.a75hard.components.SettingItem
 import com.cmu.a75hard.components.SettingItemWithDropdown
@@ -28,10 +29,19 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.work.WorkManager
 import com.cmu.a75hard.MainActivity
+import com.cmu.a75hard.components.ChallengeProgressManager
 import com.cmu.a75hard.components.SettingItemWithDropdown_
 import com.cmu.a75hard.model.user.User
 import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.utils.ThemePreferences
+import com.cmu.a75hard.viewmodel.AuthViewModel
+import com.cmu.a75hard.viewmodel.FirestoreViewModel
+import com.cmu.a75hard.workers.ScheduleReminder
 import kotlinx.coroutines.launch
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -40,7 +50,9 @@ import kotlinx.coroutines.launch
 fun AccountPage(
     navController: NavController,
     isDarkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit
+    onThemeChange: (Boolean) -> Unit,
+    authViewModel: AuthViewModel = viewModel(),
+    themePreferences: ThemePreferences
 ) {
     val supportPhoneNumber = "123456789"
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -63,11 +75,15 @@ fun AccountPage(
     val englishStr = stringResource(R.string.english)
     val portugueseStr = stringResource(R.string.portuguese)
 
-    // Obter o idioma atual da activity (pode ser "en" ou "pt")
     val currentLang = activity?.languagePreferences?.getLanguagePreference() ?: "en"
-    // Manter o estado do idioma selecionado no dropdown
     val selectedLanguage = remember {
         mutableStateOf(if (currentLang == "pt") portugueseStr else englishStr)
+    }
+
+    val progressManager = remember(navController.context) { ChallengeProgressManager(navController.context) }
+
+    val isNotificationsOn = remember {
+        mutableStateOf(progressManager.isNotificationsEnabled)
     }
 
     Scaffold(
@@ -92,13 +108,27 @@ fun AccountPage(
             SettingItemWithDropdown(
                 iconId = R.drawable.ic_notifications,
                 label = notificationsLabel,
-                options = listOf(onStr, offStr)
+                options = listOf(onStr, offStr),
+                selectedOption = if (isNotificationsOn.value) onStr else offStr,
+                onOptionSelected = { option ->
+                    val isOn = option == onStr
+                    progressManager.isNotificationsEnabled = isOn
+                    isNotificationsOn.value = isOn
+
+                    if (isOn) {
+                        ScheduleReminder.scheduleSevenHourReminder(navController.context)
+                        Toast.makeText(navController.context, "Notificações ativadas.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        WorkManager.getInstance(navController.context).cancelUniqueWork("seven_hour_reminder_work")
+                        Toast.makeText(navController.context, "Notificações desativadas.", Toast.LENGTH_SHORT).show()
+                    }
+                }
             )
             SettingItemWithDropdown_(
                 iconId = R.drawable.ic_language,
                 label = languageLabel,
                 options = listOf(englishStr, portugueseStr),
-                selectedOption = selectedLanguage.value, // Passar o valor atual do estado
+                selectedOption = selectedLanguage.value,
                 onOptionSelected = { option ->
                     selectedLanguage.value = option
                     activity?.updateLanguage(if (option == portugueseStr) "pt" else "en")
@@ -109,7 +139,6 @@ fun AccountPage(
                 label = feedbackLabel,
                 onClick = { navController.navigate("feedbackScreen") }
             )
-
             SettingItem(
                 iconId = R.drawable.ic_support,
                 label = supportLabel,
@@ -120,13 +149,16 @@ fun AccountPage(
                     navController.context.startActivity(intent)
                 }
             )
-
             SettingItemWithToggle(
                 iconId = R.drawable.ic_theme,
                 label = themeLabel,
                 isChecked = isDarkTheme,
-                onToggleChange = { onThemeChange(it) }
+                onToggleChange = { newTheme ->
+                    onThemeChange(newTheme)
+                    themePreferences.saveThemePreference(newTheme)
+                }
             )
+
             SettingItem(
                 iconId = R.drawable.ic_logout,
                 label = logoutLabel,
@@ -156,9 +188,11 @@ fun AccountPage(
                     TextButton(onClick = {
                         showLogoutDialog = false
 
-                        // Limpar o userId das SharedPreferences
-                        val sharedPref = navController.context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
-                        sharedPref.edit().remove("userId").apply()
+                        // Chamar o método de logout no ViewModel
+                        authViewModel.logout(navController.context)
+
+                        // Resetar o progresso do desafio para não herdar dados do utilizador anterior
+                        progressManager.resetProgress()
 
                         // Navegar para a tela de login
                         navController.navigate("loginScreen") {
@@ -179,18 +213,25 @@ fun AccountPage(
 }
 
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedbackScreen(navController: NavController) {
+fun FeedbackScreen(navController: NavController, firestoreViewModel: FirestoreViewModel) {
     var feedbackText by remember { mutableStateOf("") }
+    var successMessage by remember { mutableStateOf("") } // Estado para mensagem de sucesso
+    var isSending by remember { mutableStateOf(false) } // Estado para indicar envio
 
+    val context = navController.context // Obtenha o contexto do NavController
+
+    // Carregue as strings no contexto composable
     val feedbackTitle = stringResource(R.string.feedback_title)
     val backStr = stringResource(R.string.back)
     val enterFeedbackHere = stringResource(R.string.enter_feedback_here)
     val addFileStr = stringResource(R.string.add_file)
     val sendStr = stringResource(R.string.send)
     val sendIconCd = stringResource(R.string.send_icon_cd)
+    val feedbackSentSuccess = stringResource(R.string.feedback_sent_successfully)
+    val feedbackEmptyError = stringResource(R.string.feedback_empty_error)
+    val errorSendingFeedback = stringResource(R.string.error_sending_feedback)
 
     Scaffold(
         topBar = {
@@ -263,7 +304,25 @@ fun FeedbackScreen(navController: NavController) {
 
                 // Botão Send
                 Button(
-                    onClick = { /* Handle send feedback */ },
+                    onClick = {
+                        if (feedbackText.isNotEmpty()) {
+                            isSending = true
+                            firestoreViewModel.saveFeedback(userId = 123, feedbackText = feedbackText) { success, error ->
+                                isSending = false
+                                if (success) {
+                                    successMessage = feedbackSentSuccess
+                                    feedbackText = "" // Limpa o texto após enviar
+                                    Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    successMessage = error ?: errorSendingFeedback
+                                    Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } else {
+                            successMessage = feedbackEmptyError
+                            Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
@@ -287,9 +346,10 @@ fun FeedbackScreen(navController: NavController) {
 }
 
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(navController: NavController, userDao: UserDao) {
+fun ProfileScreen(navController: NavController, userDao: UserDao, firestoreViewModel: FirestoreViewModel) {
     val context = navController.context
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
     val userId = sharedPref.getInt("userId", -1) // Obtém o userId das SharedPreferences
@@ -300,18 +360,35 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
     var email by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var city by remember { mutableStateOf("") }
-    val coroutineScope = rememberCoroutineScope() // Adicionar um CoroutineScope
+    var height by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf("") } // Estado para exibir mensagens de erro
+    val coroutineScope = rememberCoroutineScope()
 
-    // Carregar os dados do utilizador
+    // Estado de sincronização com Firestore
+    val isSyncingWithFirestore = remember { mutableStateOf(false) }
+
+    // Carregar os dados do utilizador da base local como fonte primária
     LaunchedEffect(userId) {
         if (userId != -1) {
-            val user = userDao.getUserById(userId)
-            user?.let {
+            val localUser = userDao.getUserById(userId)
+            localUser?.let {
                 firstName = it.firstName
                 lastName = it.lastName
                 email = it.email
                 address = it.address
                 city = it.city
+                height = it.height.toString()
+
+                // Inicia sincronização com Firestore em segundo plano
+                firestoreViewModel.getUserFromFirestore(email) { firestoreUser, error ->
+                    if (firestoreUser != null && firestoreUser != localUser) {
+                        // Se os dados do Firestore forem diferentes, sincroniza Firestore -> Local
+                        coroutineScope.launch {
+                            userDao.update(firestoreUser)
+                        }
+                    }
+                    isSyncingWithFirestore.value = false // Sincronização concluída
+                }
             }
         }
     }
@@ -323,9 +400,16 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
     val emailLabel = stringResource(R.string.email)
     val addressLabel = stringResource(R.string.address)
     val cityLabel = stringResource(R.string.city)
+    val heightLabel = stringResource(R.string.height_cm)
     val saveStr = stringResource(R.string.save)
     val saveIconCd = stringResource(R.string.save_icon_cd)
     val successMessage = stringResource(R.string.profile_updated_successfully)
+    val heightInvalidMessage = stringResource(R.string.invalid_height)
+
+    fun isHeightValid(height: String): Boolean {
+        val heightValue = height.toIntOrNull()
+        return heightValue != null && heightValue in 50..300
+    }
 
     Scaffold(
         topBar = {
@@ -353,82 +437,106 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.Top
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // First Name Field
+                if (isSyncingWithFirestore.value) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        OutlinedTextField(
+                            value = firstName,
+                            onValueChange = { firstName = it },
+                            label = { Text(firstNameLabel) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                        OutlinedTextField(
+                            value = lastName,
+                            onValueChange = { lastName = it },
+                            label = { Text(lastNameLabel) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     OutlinedTextField(
-                        value = firstName,
-                        onValueChange = { firstName = it },
-                        label = { Text(firstNameLabel) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp),
+                        value = email,
+                        onValueChange = { /* Campo apenas leitura */ },
+                        label = { Text(emailLabel) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(5.dp),
+                        readOnly = true
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it },
+                        label = { Text(addressLabel) },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(5.dp)
                     )
 
-                    // Last Name Field
-                    OutlinedTextField(
-                        value = lastName,
-                        onValueChange = { lastName = it },
-                        label = { Text(lastNameLabel) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp),
-                        shape = RoundedCornerShape(5.dp)
-                    )
-                }
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        OutlinedTextField(
+                            value = city,
+                            onValueChange = { city = it },
+                            label = { Text(cityLabel) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            shape = RoundedCornerShape(5.dp)
+                        )
+                        OutlinedTextField(
+                            value = height,
+                            onValueChange = { height = it },
+                            label = { Text(heightLabel) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp),
+                            shape = RoundedCornerShape(5.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
 
-                // Email Field
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text(emailLabel) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(5.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-                )
+                    if (errorMessage.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = errorMessage,
+                                color = MaterialTheme.colorScheme.error,
+                                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.weight(1f))
 
-                // Address Field
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    label = { Text(addressLabel) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(5.dp)
-                )
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                if (!isHeightValid(height)) {
+                                    errorMessage = heightInvalidMessage
+                                    return@launch
+                                }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // City Field
-                    OutlinedTextField(
-                        value = city,
-                        onValueChange = { city = it },
-                        label = { Text(cityLabel) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp),
-                        shape = RoundedCornerShape(5.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Save Button
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            // Atualizar os dados do utilizador no banco de dados
-                            if (userId != -1) {
                                 val updatedUser = User(
                                     userId = userId,
                                     firstName = firstName,
@@ -436,31 +544,39 @@ fun ProfileScreen(navController: NavController, userDao: UserDao) {
                                     email = email,
                                     address = address,
                                     city = city,
-                                    height = 0, // Ajuste se necessário
-                                    password = "" // Omitir senha ou mantê-la inalterada
+                                    height = height.toIntOrNull() ?: 0,
+                                    password = "" // Ignora a senha
                                 )
+
+                                // Atualizar localmente
                                 userDao.update(updatedUser)
 
-                                // Exibir o Toast informativo
-                                Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                                // Atualizar no Firestore
+                                firestoreViewModel.updateUserInFirestore(updatedUser) { success, error ->
+                                    if (success) {
+                                        Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        errorMessage = error ?: "Failed to update profile"
+                                    }
+                                }
                             }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(5.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(saveStr, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_save),
+                                contentDescription = saveIconCd,
+                                modifier = Modifier.size(24.dp),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(5.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(saveStr, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_save),
-                            contentDescription = saveIconCd,
-                            modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
                     }
                 }
             }

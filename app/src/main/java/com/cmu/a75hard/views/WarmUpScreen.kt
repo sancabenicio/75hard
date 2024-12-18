@@ -45,6 +45,7 @@ fun WarmUpScreen(navController: NavController) {
     val duration30SecStr = stringResource(R.string.duration_30_seconds)
     val duration20RepsStr = stringResource(R.string.duration_20_reps)
     val duration1MinStr = stringResource(R.string.duration_1_minute)
+
     val duration5RepsEachLegStr = stringResource(R.string.duration_5_reps_each_leg)
     val duration15SecStr = stringResource(R.string.duration_15_seconds)
 

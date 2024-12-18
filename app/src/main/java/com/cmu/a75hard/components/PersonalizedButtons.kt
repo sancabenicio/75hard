@@ -62,10 +62,10 @@ fun SettingItemWithDropdown(
     iconId: Int,
     label: String,
     options: List<String>,
-    onOptionSelected: (String) -> Unit = {}
+    selectedOption: String,
+    onOptionSelected: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selectedOption by remember { mutableStateOf(options.first()) }
 
     Box(
         modifier = Modifier
@@ -124,7 +124,6 @@ fun SettingItemWithDropdown(
                         DropdownMenuItem(
                             text = { Text(text = option) },
                             onClick = {
-                                selectedOption = option
                                 expanded = false
                                 onOptionSelected(option)
                             }

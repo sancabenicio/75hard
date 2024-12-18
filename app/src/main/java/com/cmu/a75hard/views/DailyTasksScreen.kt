@@ -27,11 +27,20 @@ import com.cmu.a75hard.model.DayData.WorkoutData
 import kotlinx.coroutines.launch
 import java.io.File
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.cmu.a75hard.model.user.UserDao
+import com.cmu.a75hard.repository.DayDataRepository
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
+fun DailyTasksScreen(
+    navController: NavController,
+    dayDataDao: DayDataDao,
+    userDao: UserDao
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
@@ -44,12 +53,14 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
     }
 
     val challengeProgressManager = remember { ChallengeProgressManager(context) }
+    val dayDataRepository = remember { DayDataRepository(dayDataDao, userDao) }
 
     var dayData by remember { mutableStateOf<DayData?>(null) }
     var showCameraDialog by remember { mutableStateOf(false) }
     var challengeRestarted by remember { mutableStateOf(false) }
     var challengeCompleted by remember { mutableStateOf(false) }
     var currentPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var showCameraX by remember { mutableStateOf(false) }
 
     val (cameraLauncher, galleryLauncher) = rememberCameraAndGalleryLaunchers(
         context = context,
@@ -84,30 +95,15 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
         }
     )
 
+
     LaunchedEffect(Unit) {
-        if (!challengeProgressManager.isChallengeStarted()) {
-            challengeProgressManager.resetProgress()
+        if (userId != -1) {
+            // Remover a chamada de syncCurrentDayWithDatabase
+            // challengeProgressManager.syncCurrentDayWithDatabase(userId, dayDataDao)
+
+            dayData = dayDataRepository.getDayDataForUser(challengeProgressManager.currentDay, userId)
+                ?: DayData(dayNumber = challengeProgressManager.currentDay, userId = userId)
         }
-
-        val daysSinceStart = calculateDaysSinceStart(challengeProgressManager.startDate)
-        val expectedDayNumber = daysSinceStart.toInt() + 1
-
-        val allTasksCompleted = checkAllTasksCompleted(dayDataDao, userId, expectedDayNumber)
-
-        if (allTasksCompleted) {
-            challengeProgressManager.currentDay = expectedDayNumber
-            if (challengeProgressManager.currentDay > 75) {
-                challengeCompleted = true
-                challengeProgressManager.resetProgress()
-            }
-        } else {
-            challengeProgressManager.resetProgress()
-            dayDataDao.clearAllData()
-            challengeRestarted = true
-        }
-
-        val dayNumber = challengeProgressManager.currentDay
-        dayData = dayDataDao.getDayData(dayNumber) ?: DayData(dayNumber = dayNumber, userId = userId)
     }
 
     val dayNumber = challengeProgressManager.currentDay
@@ -274,9 +270,7 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
                             }
                         },
                         onCameraClick = {
-                            if (!dayCompleted) {
-                                showCameraDialog = true
-                            }
+                            navController.navigate("cameraXScreen/$dayNumber/$userId")
                         },
                         onToggle = { completed ->
                             if (!dayCompleted) {
@@ -301,32 +295,27 @@ fun DailyTasksScreen(navController: NavController, dayDataDao: DayDataDao) {
             }
         }
     }
-
-    if (showCameraDialog) {
-        AlertDialog(
-            onDismissRequest = { showCameraDialog = false },
-            title = { Text(progressPictureTitle) },
-            text = { Text(chooseProgressPhotoOption) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showCameraDialog = false
-                    openCamera(context, cameraLauncher) { uri ->
-                        currentPhotoUri = uri
+    if (showCameraX) {
+        dayData?.let { currentDayData ->
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.getLiveData<String>("capturedImageUri")
+                ?.observe(LocalLifecycleOwner.current) { uriString ->
+                    uriString?.let { uri ->
+                        scope.launch {
+                            withContext(Dispatchers.Main) {
+                                val updatedData = currentDayData.copy(progressPictureUrl = uri)
+                                dayDataDao.insertDayData(updatedData)
+                                dayData = updatedData
+                            }
+                        }
                     }
-                }) {
-                    Text(takeAPhoto)
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showCameraDialog = false
-                    openGallery(galleryLauncher)
-                }) {
-                    Text(chooseFromGallery)
-                }
-            }
-        )
+
+            navController.navigate("cameraXScreen/${currentDayData.dayNumber}/${currentDayData.userId}")
+        }
     }
+
 
     if (challengeRestarted) {
         AlertDialog(
@@ -439,7 +428,7 @@ fun DailyTaskItem(
     }
 }
 
-private fun calculateDaysSinceStart(startDateMillis: Long): Long {
+fun calculateDaysSinceStart(startDateMillis: Long): Long {
     val currentMillis = System.currentTimeMillis()
     val difference = currentMillis - startDateMillis
     return TimeUnit.MILLISECONDS.toDays(difference)
